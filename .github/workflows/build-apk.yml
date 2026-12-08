@@ -19,21 +19,18 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Gradle
-        uses: gradle/actions/setup-gradle@v4
+      # 关键：固定 Gradle 8.4。AGP 8.1 只兼容 Gradle 8.0–8.4，
+      # runner 自带的 / setup-gradle 提供的是 Gradle 9.x，会触发 DependencyHandler.module 缺失而崩。
+      - name: 下载 Gradle 8.4
+        run: |
+          wget -q https://services.gradle.org/distributions/gradle-8.4-bin.zip -O /tmp/g.zip
+          unzip -q /tmp/g.zip -d /tmp
 
       - name: 确认 Android SDK
-        run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME/platforms" || true && ls "$ANDROID_HOME/build-tools" || true
-
-      - name: 生成 wrapper（固定 Gradle 8.4，和 AGP 8.1 匹配）
-        run: gradle -p portal-app wrapper --gradle-version 8.4
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME/platforms" || true
 
       - name: 编译 debug APK
-        run: cd portal-app && ./gradlew assembleDebug --stacktrace
-
-      - name: 打印错误日志（失败也保留）
-        if: always()
-        run: cat portal-app/app/build/reports/lint-results-debug.txt 2>/dev/null || true
+        run: cd portal-app && /tmp/gradle-8.4/bin/gradle assembleDebug --stacktrace
 
       - name: 上传 APK
         uses: actions/upload-artifact@v4
