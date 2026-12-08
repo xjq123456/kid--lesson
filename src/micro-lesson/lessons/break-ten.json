@@ -1,0 +1,429 @@
+{
+  "id": "break-ten",
+  "title": "破十法",
+  "subject": "数学",
+  "grade": "一年级",
+  "theme": {
+    "bgTop": "#FFF7ED",
+    "bgBottom": "#D1FAE5",
+    "accent": "#F97316",
+    "ink": "#1E3A8A"
+  },
+  "segments": [
+    {
+      "kind": "introGoal",
+      "id": "intro",
+      "durationSec": 9,
+      "lines": [
+        {
+          "id": "l1",
+          "text": "小朋友们好！今天学减法的新法宝——破十法。",
+          "atSec": 0.4,
+          "audioFile": "lesson-audio/break-ten/intro-l1.mp3"
+        },
+        {
+          "id": "l2",
+          "text": "个位不够减的时候，就用它！",
+          "atSec": 5.6,
+          "audioFile": "lesson-audio/break-ten/intro-l2.mp3"
+        }
+      ],
+      "captions": [
+        {
+          "text": "今天的新法宝：破十法",
+          "fromSec": 0.6,
+          "toSec": 5.2
+        },
+        {
+          "text": "学习目标：会算十几减几",
+          "fromSec": 5.6,
+          "toSec": 8.7
+        }
+      ],
+      "title": "破十法",
+      "subtitle": "十几减几，个位不够就破开一个十",
+      "goalCards": [
+        "看出个位不够减",
+        "学会破开一个十",
+        "再把个位加回来"
+      ]
+    },
+    {
+      "kind": "coreConcept",
+      "id": "concept",
+      "method": "breakTen",
+      "durationSec": 21,
+      "lines": [
+        {
+          "id": "l1",
+          "text": "例题：13 减 5。",
+          "atSec": 0.5,
+          "audioFile": "lesson-audio/break-ten/concept-l1.mp3"
+        },
+        {
+          "id": "l2",
+          "text": "个位是 3，比 5 小，不够减。",
+          "atSec": 3.2,
+          "audioFile": "lesson-audio/break-ten/concept-l2.mp3"
+        },
+        {
+          "id": "l3",
+          "text": "把 10 破开，10 减 5 等于 5，再加 3，等于 8！",
+          "atSec": 7.2,
+          "audioFile": "lesson-audio/break-ten/concept-l3.mp3"
+        },
+        {
+          "id": "l4",
+          "text": "跟我读：看个位，破成十，十去减，加个位。",
+          "atSec": 14,
+          "rate": "-25%",
+          "audioFile": "lesson-audio/break-ten/concept-l4.mp3"
+        }
+      ],
+      "captions": [
+        {
+          "text": "例题：13 − 5 = ？",
+          "fromSec": 0.5,
+          "toSec": 3
+        },
+        {
+          "text": "个位 3 比 5 小，不够减",
+          "fromSec": 3.2,
+          "toSec": 7
+        },
+        {
+          "text": "10 − 5 = 5，再加个位 3，等于 8",
+          "fromSec": 7.2,
+          "toSec": 13.6
+        },
+        {
+          "text": "跟我读：看个位，破成十，十去减，加个位",
+          "fromSec": 14,
+          "toSec": 20.6
+        }
+      ],
+      "numA": 13,
+      "numB": 5
+    },
+    {
+      "kind": "examplesLoop",
+      "id": "examples",
+      "method": "breakTen",
+      "durationSec": 25,
+      "lines": [
+        {
+          "id": "l1",
+          "text": "第 1 题：12 减 4。",
+          "atSec": 0.4,
+          "audioFile": "lesson-audio/break-ten/examples-l1.mp3"
+        },
+        {
+          "id": "l2",
+          "text": "个位 2 不够，10 减 4 等于 6，再加 2，等于 8。",
+          "atSec": 5.2,
+          "audioFile": "lesson-audio/break-ten/examples-l2.mp3"
+        },
+        {
+          "id": "l3",
+          "text": "第 2 题：15 减 8。",
+          "atSec": 13,
+          "audioFile": "lesson-audio/break-ten/examples-l3.mp3"
+        },
+        {
+          "id": "l4",
+          "text": "个位 5 不够，10 减 8 等于 2，再加 5，等于 7。",
+          "atSec": 18,
+          "audioFile": "lesson-audio/break-ten/examples-l4.mp3"
+        }
+      ],
+      "captions": [
+        {
+          "text": "第 1 题：12 − 4 = ？",
+          "fromSec": 0.4,
+          "toSec": 5
+        },
+        {
+          "text": "10 − 4 = 6，6 + 2 = 8",
+          "fromSec": 5.2,
+          "toSec": 12.4
+        },
+        {
+          "text": "第 2 题：15 − 8 = ？",
+          "fromSec": 13,
+          "toSec": 17.6
+        },
+        {
+          "text": "10 − 8 = 2，2 + 5 = 7",
+          "fromSec": 18,
+          "toSec": 24.5
+        }
+      ],
+      "title": "举一反三",
+      "examples": [
+        {
+          "a": 12,
+          "b": 4
+        },
+        {
+          "a": 15,
+          "b": 8
+        }
+      ]
+    },
+    {
+      "kind": "quizTimer",
+      "id": "quiz",
+      "durationSec": 42,
+      "lines": [
+        {
+          "id": "c1-q",
+          "text": "第一关！13 减 6 算成 4，错在哪？",
+          "atSec": 0.4,
+          "audioFile": "lesson-audio/break-ten/quiz-c1-q.mp3"
+        },
+        {
+          "id": "c1-parse",
+          "text": "10 减 6 等于 4，还要加个位 3，得 7！",
+          "atSec": 8,
+          "audioFile": "lesson-audio/break-ten/quiz-c1-parse.mp3"
+        },
+        {
+          "id": "c1-praise",
+          "text": "过关啦！",
+          "atSec": 12.4,
+          "audioFile": "lesson-audio/break-ten/quiz-c1-praise.mp3"
+        },
+        {
+          "id": "c2-q",
+          "text": "第二关！12 减几等于 5？",
+          "atSec": 14.4,
+          "audioFile": "lesson-audio/break-ten/quiz-c2-q.mp3"
+        },
+        {
+          "id": "c2-parse",
+          "text": "10 减 7 等于 3，再加个位 2，等于 5，所以减 7！",
+          "atSec": 22,
+          "audioFile": "lesson-audio/break-ten/quiz-c2-parse.mp3"
+        },
+        {
+          "id": "c2-praise",
+          "text": "脑筋真快！",
+          "atSec": 26.45,
+          "audioFile": "lesson-audio/break-ten/quiz-c2-praise.mp3"
+        },
+        {
+          "id": "c3-q",
+          "text": "终极挑战！14 支彩笔用掉 6 支，还剩几支？",
+          "atSec": 28.4,
+          "audioFile": "lesson-audio/break-ten/quiz-c3-q.mp3"
+        },
+        {
+          "id": "c3-parse",
+          "text": "10 减 6 等于 4，再加个位 4，还剩 8 支！",
+          "atSec": 36,
+          "audioFile": "lesson-audio/break-ten/quiz-c3-parse.mp3"
+        },
+        {
+          "id": "c3-praise",
+          "text": "大获全胜！",
+          "atSec": 40.2,
+          "rate": "-5%",
+          "audioFile": "lesson-audio/break-ten/quiz-c3-praise.mp3"
+        }
+      ],
+      "captions": [
+        {
+          "text": "第 1 关：13 − 6 算成 4，错在哪？",
+          "fromSec": 0.4,
+          "toSec": 5
+        },
+        {
+          "text": "锦囊：10 减完，个位还加了吗？",
+          "fromSec": 6.5,
+          "toSec": 8
+        },
+        {
+          "text": "10 − 6 = 4，4 + 3 = 7",
+          "fromSec": 8,
+          "toSec": 12.3
+        },
+        {
+          "text": "第一关攻克！",
+          "fromSec": 12.4,
+          "toSec": 13.9
+        },
+        {
+          "text": "第 2 关：12 − ( ? ) = 5",
+          "fromSec": 14.4,
+          "toSec": 19
+        },
+        {
+          "text": "锦囊：先想 10 减几，再加个位 2",
+          "fromSec": 20.5,
+          "toSec": 22
+        },
+        {
+          "text": "10 − 7 = 3，3 + 2 = 5，括号里填 7",
+          "fromSec": 22,
+          "toSec": 26.3
+        },
+        {
+          "text": "脑筋转得真快！",
+          "fromSec": 26.45,
+          "toSec": 27.9
+        },
+        {
+          "text": "第 3 关：14 支彩笔，用掉 6 支",
+          "fromSec": 28.4,
+          "toSec": 33
+        },
+        {
+          "text": "锦囊：个位 4 不够减 6，先破十",
+          "fromSec": 34.5,
+          "toSec": 36
+        },
+        {
+          "text": "10 − 6 = 4，4 + 4 = 8，还剩 8 支",
+          "fromSec": 36,
+          "toSec": 40.1
+        },
+        {
+          "text": "终极挑战大获全胜！",
+          "fromSec": 40.2,
+          "toSec": 41.9
+        }
+      ],
+      "title": "三关大挑战",
+      "thinkSec": 3,
+      "thinkPrompt": "暂停想一想",
+      "challengeSec": 14,
+      "challenges": [
+        {
+          "id": "c1",
+          "level": 1,
+          "type": "火眼金睛找茬",
+          "question": "小马虎算 13 − 6，只算了 10 − 6，写成 4。他漏了哪一步？",
+          "hint": "10 减完以后，个位上的 3 还在吗？",
+          "steps": [
+            {
+              "text": "个位 3 不够减 6，要破十",
+              "tone": "good"
+            },
+            {
+              "text": "10 − 6 = 4，这一步是对的",
+              "tone": "good"
+            },
+            {
+              "text": "他忘了把个位 3 加回来",
+              "tone": "bad"
+            },
+            {
+              "text": "4 + 3 = 7",
+              "tone": "answer"
+            }
+          ],
+          "answer": "7",
+          "celebrationText": "真棒！第一关攻克！",
+          "sfxFile": "https://remotion.media/yippee.wav"
+        },
+        {
+          "id": "c2",
+          "level": 2,
+          "type": "逆向变身填空",
+          "question": "12 − ( ? ) = 5，括号里藏着几？",
+          "hint": "先想 10 减几，再加个位上的 2",
+          "steps": [
+            {
+              "text": "个位 2 不够，先破开 10",
+              "tone": "good"
+            },
+            {
+              "text": "10 − 7 = 3",
+              "tone": "good"
+            },
+            {
+              "text": "3 + 2 = 5，所以减的是 7",
+              "tone": "answer"
+            }
+          ],
+          "answer": "7",
+          "celebrationText": "脑筋转得真快！",
+          "sfxFile": "https://remotion.media/ding.wav"
+        },
+        {
+          "id": "c3",
+          "level": 3,
+          "type": "生活应用",
+          "question": "笔盒里有 14 支彩笔，用掉 6 支，还剩几支？",
+          "hint": "个位 4 不够减 6，先破开这一捆十",
+          "steps": [
+            {
+              "text": "14 是 10 加 4",
+              "tone": "good"
+            },
+            {
+              "text": "10 − 6 = 4",
+              "tone": "good"
+            },
+            {
+              "text": "4 + 4 = 8，还剩 8 支",
+              "tone": "answer"
+            }
+          ],
+          "answer": "8 支",
+          "celebrationText": "终极挑战大获全胜！",
+          "sfxFile": "https://remotion.media/anime-wow.wav"
+        }
+      ]
+    },
+    {
+      "kind": "lifeAndReward",
+      "id": "life",
+      "durationSec": 15,
+      "lines": [
+        {
+          "id": "l1",
+          "text": "铅笔一捆正好 10 支，旁边还散着 3 支。",
+          "atSec": 0.5,
+          "audioFile": "lesson-audio/break-ten/life-l1.mp3"
+        },
+        {
+          "id": "l2",
+          "text": "借出 5 支：从这一捆里拿走 5 支，剩下 5 支，再加散的 3 支，还有 8 支。",
+          "atSec": 4.6,
+          "audioFile": "lesson-audio/break-ten/life-l2.mp3"
+        },
+        {
+          "id": "l3",
+          "text": "破十法，生活里也能用。继续加油！",
+          "atSec": 10.2,
+          "audioFile": "lesson-audio/break-ten/life-l3.mp3"
+        }
+      ],
+      "captions": [
+        {
+          "text": "生活应用：借铅笔",
+          "fromSec": 0.5,
+          "toSec": 4.3
+        },
+        {
+          "text": "从这一捆十里拿走，再把散的加回来",
+          "fromSec": 4.6,
+          "toSec": 9.8
+        },
+        {
+          "text": "破十法小能手：个位不够，就破开一个十",
+          "fromSec": 10.2,
+          "toSec": 14.4
+        }
+      ],
+      "lifeScene": {
+        "emoji": "✏️",
+        "title": "借铅笔",
+        "text": "一捆 10 支，再加散着的 3 支，一共 13 支。借出 5 支时，个位不够，就从这一捆里拿，拿完再把剩下的和散的加在一起。"
+      },
+      "badgeText": "破十法小能手",
+      "closingText": "个位不够减，就破开一个十。明天见！"
+    }
+  ]
+}

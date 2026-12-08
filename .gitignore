@@ -5,3 +5,6 @@ dist
 
 # Ignore the output video from Git but not videos you import into src/.
 out
+
+# 渲染分块缓存（scripts/render-explain.sh 生成，可随时删掉重渲）
+.cache

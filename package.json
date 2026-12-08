@@ -10,9 +10,12 @@
   "private": true,
   "dependencies": {
     "@remotion/cli": "4.0.546",
+    "@remotion/google-fonts": "4.0.546",
+    "@remotion/media": "4.0.546",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "remotion": "4.0.546"
+    "remotion": "4.0.546",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@remotion/eslint-config-flat": "4.0.546",
@@ -26,7 +29,9 @@
     "dev": "remotion studio",
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
-    "lint": "eslint src && tsc"
+    "lint": "eslint src && tsc",
+    "game": "npm start --prefix make-ten-game",
+    "queue": "npm start --prefix queue-game"
   },
   "allowScripts": {
     "esbuild": false

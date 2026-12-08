@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>学习门户</title>
+<style>
+:root{--ink:#1e3a8a;--bg:#fff7ed}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:var(--ink);
+  background:radial-gradient(800px 400px at 90% -10%,#e0f2fe,transparent 60%),linear-gradient(180deg,#fff7ed,#fef3c7);padding:0 0 80px}
+header{padding:24px 20px 8px;display:flex;align-items:center;gap:12px}
+header h1{margin:0;font-size:30px;letter-spacing:2px}
+header a{margin-left:auto;font-size:14px;color:#64748b;text-decoration:none;border:1px solid #e2e8f0;border-radius:999px;padding:6px 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;padding:16px;max-width:1100px;margin:0 auto}
+.card{display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 14px;border-radius:22px;background:#fff;
+  box-shadow:0 10px 26px rgba(30,58,138,.1);text-decoration:none;color:var(--ink);transition:transform .15s}
+.card:active{transform:scale(.97)}
+.card .ico{font-size:50px}
+.card .t{font-size:22px;font-weight:800}
+.card .s{font-size:14px;color:#64748b}
+.card.video{border-top:5px solid #10B981}
+.card.game{border-top:5px solid #2563EB}
+.empty{margin:60px auto;text-align:center;color:#94a3b8;font-size:18px}
+</style>
+</head>
+<body>
+<header><h1>📚 学习门户</h1><a href="/admin">管理</a></header>
+<div class="grid" id="grid"></div>
+<script>
+fetch('/api/resources').then(r=>r.json()).then(list=>{
+  const g=document.getElementById('grid');
+  if(!list.length){ g.innerHTML='<div class="empty">还没有资源。打开右上角「管理」添加游戏或视频。</div>'; return; }
+  list.sort((a,b)=>b.created_at-a.created_at).forEach(r=>{
+    const a=document.createElement('a'); a.className='card '+r.type;
+    const href = r.type==='video' ? ('/play?u='+encodeURIComponent(r.url)) : r.url;
+    a.href=href;
+    a.innerHTML=`<div class="ico">${r.type==='video'?'🎬':'🎮'}</div><div class="t">${r.remark}</div><div class="s">${r.type==='video'?'视频':'游戏'}</div>`;
+    g.appendChild(a);
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">学习门户</string>
+    <string name="btn_edit">改网址</string>
+    <string name="btn_go">打开</string>
+    <string name="panel_title">输入门户网址</string>
+    <string name="url_hint">http://局域网IP:8090/ 或 ngrok 链接</string>
+    <!-- 默认网址：改成你自己电脑的局域网 IP，装上就能直接用。 -->
+    <string name="default_url">http://192.168.1.5:8090/</string>
+</resources>

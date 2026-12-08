@@ -1,0 +1,37 @@
+name: Build APK
+
+# 推到 GitHub 后：打开仓库 Actions 标签 → Build APK → Run workflow，编完在产物里下载 APK。
+# 也支持 push 自动编。不装 Android Studio、不开电脑也能编。
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'portal-app/**'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: 编译 debug APK
+        run: gradle -p portal-app assembleDebug
+
+      - name: 上传 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-app-debug
+          path: portal-app/app/build/outputs/apk/debug/*.apk

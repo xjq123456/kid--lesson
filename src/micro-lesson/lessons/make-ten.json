@@ -1,0 +1,427 @@
+{
+  "id": "make-ten",
+  "title": "凑十法",
+  "subject": "数学",
+  "grade": "一年级",
+  "theme": {
+    "bgTop": "#FFF7ED",
+    "bgBottom": "#DBEAFE",
+    "accent": "#F97316",
+    "ink": "#1E3A8A"
+  },
+  "segments": [
+    {
+      "kind": "introGoal",
+      "id": "intro",
+      "durationSec": 9,
+      "lines": [
+        {
+          "id": "l1",
+          "text": "小朋友们好！今天学一个新法宝——凑十法。",
+          "atSec": 0.4,
+          "audioFile": "lesson-audio/make-ten/intro-l1.mp3"
+        },
+        {
+          "id": "l2",
+          "text": "学会它，算题快又准！",
+          "atSec": 5.9,
+          "audioFile": "lesson-audio/make-ten/intro-l2.mp3"
+        }
+      ],
+      "captions": [
+        {
+          "text": "今天的新法宝：凑十法",
+          "fromSec": 0.6,
+          "toSec": 5.5
+        },
+        {
+          "text": "学习目标：会用凑十法算进位加法",
+          "fromSec": 5.9,
+          "toSec": 8.7
+        }
+      ],
+      "title": "凑十法",
+      "subtitle": "20 以内进位加法的魔法钥匙",
+      "goalCards": [
+        "理解凑十的道理",
+        "学会拆分凑十",
+        "能举一反三"
+      ]
+    },
+    {
+      "kind": "coreConcept",
+      "id": "concept",
+      "durationSec": 21,
+      "lines": [
+        {
+          "id": "l1",
+          "text": "例题：8 加 5。",
+          "atSec": 0.5,
+          "audioFile": "lesson-audio/make-ten/concept-l1.mp3"
+        },
+        {
+          "id": "l2",
+          "text": "8 离 10 还差几个？还差 2 个！",
+          "atSec": 3,
+          "audioFile": "lesson-audio/make-ten/concept-l2.mp3"
+        },
+        {
+          "id": "l3",
+          "text": "把 5 分成 2 和 3，凑成 10，再加 3，等于 13！",
+          "atSec": 7.2,
+          "audioFile": "lesson-audio/make-ten/concept-l3.mp3"
+        },
+        {
+          "id": "l4",
+          "text": "跟我读：看大数，分小数，凑成十，加剩数。",
+          "atSec": 13.8,
+          "rate": "-25%",
+          "audioFile": "lesson-audio/make-ten/concept-l4.mp3"
+        }
+      ],
+      "captions": [
+        {
+          "text": "例题：8 + 5 = ？",
+          "fromSec": 0.5,
+          "toSec": 2.5
+        },
+        {
+          "text": "看缺口：8 离 10 还差几个？还差 2 个！",
+          "fromSec": 3,
+          "toSec": 7
+        },
+        {
+          "text": "5 分成 2 和 3：凑成 10，加剩数 3，= 13",
+          "fromSec": 7.2,
+          "toSec": 13.4
+        },
+        {
+          "text": "跟我读口诀：看大数，分小数，凑成十，加剩数",
+          "fromSec": 13.8,
+          "toSec": 20.6
+        }
+      ],
+      "numA": 8,
+      "numB": 5
+    },
+    {
+      "kind": "examplesLoop",
+      "id": "examples",
+      "durationSec": 25,
+      "lines": [
+        {
+          "id": "l1",
+          "text": "第 1 题：7 加 4。",
+          "atSec": 0.5,
+          "audioFile": "lesson-audio/make-ten/examples-l1.mp3"
+        },
+        {
+          "id": "l2",
+          "text": "7 差 3，4 分成 3 和 1，凑十加剩数，等于 11。",
+          "atSec": 6,
+          "audioFile": "lesson-audio/make-ten/examples-l2.mp3"
+        },
+        {
+          "id": "l3",
+          "text": "第 2 题：9 加 6。",
+          "atSec": 13,
+          "audioFile": "lesson-audio/make-ten/examples-l3.mp3"
+        },
+        {
+          "id": "l4",
+          "text": "9 差 1，6 分成 1 和 5，凑十加剩数，等于 15。",
+          "atSec": 18.5,
+          "audioFile": "lesson-audio/make-ten/examples-l4.mp3"
+        }
+      ],
+      "captions": [
+        {
+          "text": "第 1 题：7 + 4 = ？",
+          "fromSec": 0.5,
+          "toSec": 5.6
+        },
+        {
+          "text": "7 差 3，4 分成 3 和 1，凑十 = 11",
+          "fromSec": 6,
+          "toSec": 12.2
+        },
+        {
+          "text": "第 2 题：9 + 6 = ？",
+          "fromSec": 13,
+          "toSec": 18
+        },
+        {
+          "text": "9 差 1，6 分成 1 和 5，凑十 = 15",
+          "fromSec": 18.5,
+          "toSec": 24.5
+        }
+      ],
+      "title": "举一反三",
+      "examples": [
+        {
+          "a": 7,
+          "b": 4
+        },
+        {
+          "a": 9,
+          "b": 6
+        }
+      ]
+    },
+    {
+      "kind": "quizTimer",
+      "id": "quiz",
+      "durationSec": 42,
+      "lines": [
+        {
+          "id": "c1-q",
+          "text": "第一关！7 加 5 算成 13，错在哪？",
+          "atSec": 0.4,
+          "audioFile": "lesson-audio/make-ten/quiz-c1-q.mp3"
+        },
+        {
+          "id": "c1-parse",
+          "text": "7 差 3，5 分成 3 和 2，得 12！",
+          "atSec": 8.0,
+          "audioFile": "lesson-audio/make-ten/quiz-c1-parse.mp3"
+        },
+        {
+          "id": "c1-praise",
+          "text": "过关啦！",
+          "atSec": 12.4,
+          "audioFile": "lesson-audio/make-ten/quiz-c1-praise.mp3"
+        },
+        {
+          "id": "c2-q",
+          "text": "第二关！8 加几等于 15？",
+          "atSec": 14.4,
+          "audioFile": "lesson-audio/make-ten/quiz-c2-q.mp3"
+        },
+        {
+          "id": "c2-parse",
+          "text": "8 凑十差 2，15 里还剩 5，填 7！",
+          "atSec": 22.0,
+          "audioFile": "lesson-audio/make-ten/quiz-c2-parse.mp3"
+        },
+        {
+          "id": "c2-praise",
+          "text": "脑筋真快！",
+          "atSec": 26.45,
+          "audioFile": "lesson-audio/make-ten/quiz-c2-praise.mp3"
+        },
+        {
+          "id": "c3-q",
+          "text": "终极挑战！6 加 5 再减 2，剩几只？",
+          "atSec": 28.4,
+          "audioFile": "lesson-audio/make-ten/quiz-c3-q.mp3"
+        },
+        {
+          "id": "c3-parse",
+          "text": "6 加 5 得 11，再减 2，剩 9 只！",
+          "atSec": 36.0,
+          "audioFile": "lesson-audio/make-ten/quiz-c3-parse.mp3"
+        },
+        {
+          "id": "c3-praise",
+          "text": "大获全胜！",
+          "atSec": 40.2,
+          "rate": "-5%",
+          "audioFile": "lesson-audio/make-ten/quiz-c3-praise.mp3"
+        }
+      ],
+      "captions": [
+        {
+          "text": "第 1 关 · 火眼金睛找茬：7 + 5 = 13，错在哪？",
+          "fromSec": 0.4,
+          "toSec": 5
+        },
+        {
+          "text": "💡 锦囊：7 离 10 还差几个？",
+          "fromSec": 6.5,
+          "toSec": 8
+        },
+        {
+          "text": "7 差 3，5 分成 3 和 2，10 + 2 = 12",
+          "fromSec": 8.0,
+          "toSec": 12.3
+        },
+        {
+          "text": "真棒！第一关攻克！",
+          "fromSec": 12.4,
+          "toSec": 13.9
+        },
+        {
+          "text": "第 2 关 · 逆向变身填空：8 + ( ? ) = 15",
+          "fromSec": 14.4,
+          "toSec": 19
+        },
+        {
+          "text": "💡 锦囊：8 先凑成 10，再看 15 里还剩几",
+          "fromSec": 20.5,
+          "toSec": 22
+        },
+        {
+          "text": "8 凑十差 2，10 + 5 = 15，括号里填 7",
+          "fromSec": 22.0,
+          "toSec": 26.3
+        },
+        {
+          "text": "脑筋转得真快！",
+          "fromSec": 26.45,
+          "toSec": 27.9
+        },
+        {
+          "text": "第 3 关 · 终极 Boss：6 + 5 − 2 = ？",
+          "fromSec": 28.4,
+          "toSec": 33
+        },
+        {
+          "text": "💡 锦囊：先凑十算 6 + 5，再处理飞走的 2 只",
+          "fromSec": 34.5,
+          "toSec": 36
+        },
+        {
+          "text": "6 + 5 = 11，11 − 2 = 9，还剩 9 只鸟",
+          "fromSec": 36.0,
+          "toSec": 40.1
+        },
+        {
+          "text": "终极挑战大获全胜！",
+          "fromSec": 40.2,
+          "toSec": 41.9
+        }
+      ],
+      "title": "三关大挑战",
+      "thinkSec": 3,
+      "thinkPrompt": "暂停想一想",
+      "challengeSec": 14,
+      "challenges": [
+        {
+          "id": "c1",
+          "level": 1,
+          "type": "火眼金睛找茬",
+          "question": "小马虎算 7 + 5：把 5 分成 2 和 3，算成 10 + 3 = 13。他错在哪里？",
+          "hint": "7 离 10 还差几个？",
+          "steps": [
+            {
+              "text": "7 离 10 还差 3 个",
+              "tone": "good"
+            },
+            {
+              "text": "小马虎只给了 2 个，凑不成 10！",
+              "tone": "bad"
+            },
+            {
+              "text": "5 应该分成 3 和 2",
+              "tone": "good"
+            },
+            {
+              "text": "10 + 2 = 12",
+              "tone": "answer"
+            }
+          ],
+          "answer": "12",
+          "celebrationText": "真棒！第一关攻克！",
+          "sfxFile": "https://remotion.media/yippee.wav"
+        },
+        {
+          "id": "c2",
+          "level": 2,
+          "type": "逆向变身填空",
+          "question": "8 + ( ? ) = 15，括号里藏着几？",
+          "hint": "8 先凑成 10，再看 15 里还剩几",
+          "steps": [
+            {
+              "text": "8 加 2 凑成 10",
+              "tone": "good"
+            },
+            {
+              "text": "10 加 5 等于 15",
+              "tone": "good"
+            },
+            {
+              "text": "括号里藏的是 7",
+              "tone": "answer"
+            }
+          ],
+          "answer": "7",
+          "celebrationText": "脑筋转得真快！",
+          "sfxFile": "https://remotion.media/ding.wav"
+        },
+        {
+          "id": "c3",
+          "level": 3,
+          "type": "终极 Boss 双步挑战",
+          "question": "树上有 6 只小鸟，飞来 5 只，又飞走 2 只，现在有几只？",
+          "hint": "先凑十算 6 + 5，再处理飞走的 2 只",
+          "steps": [
+            {
+              "text": "6 差 4，5 分成 4 和 1，凑成 10",
+              "tone": "good"
+            },
+            {
+              "text": "10 + 1 = 11 只",
+              "tone": "good"
+            },
+            {
+              "text": "又飞走 2 只：11 − 2 = 9 只",
+              "tone": "answer"
+            }
+          ],
+          "answer": "9 只",
+          "celebrationText": "终极挑战大获全胜！",
+          "sfxFile": "https://remotion.media/anime-wow.wav"
+        }
+      ]
+    },
+    {
+      "kind": "lifeAndReward",
+      "id": "life",
+      "durationSec": 15,
+      "lines": [
+        {
+          "id": "l1",
+          "text": "超市装鸡蛋，一盒正好 10 个。",
+          "atSec": 0.5,
+          "audioFile": "lesson-audio/make-ten/life-l1.mp3"
+        },
+        {
+          "id": "l2",
+          "text": "先装满一盒，剩下的装新盒，凑成十！",
+          "atSec": 4.5,
+          "audioFile": "lesson-audio/make-ten/life-l2.mp3"
+        },
+        {
+          "id": "l3",
+          "text": "勇敢的挑战者就是你！继续加油！",
+          "atSec": 9.6,
+          "audioFile": "lesson-audio/make-ten/life-l3.mp3"
+        }
+      ],
+      "captions": [
+        {
+          "text": "生活应用：超市装鸡蛋",
+          "fromSec": 0.5,
+          "toSec": 4.3
+        },
+        {
+          "text": "装满一盒，凑成十再数，又快又准",
+          "fromSec": 4.5,
+          "toSec": 9
+        },
+        {
+          "text": "勇敢挑战者勋章：不怕难题，肯动脑筋！",
+          "fromSec": 9.6,
+          "toSec": 14.2
+        }
+      ],
+      "lifeScene": {
+        "emoji": "🥚",
+        "title": "超市装鸡蛋",
+        "text": "鸡蛋盒一排正好装 10 个：先装满一盒，再把剩下的装进新盒子。凑成十，数得又快又不会错！"
+      },
+      "badgeText": "勇敢挑战者勋章",
+      "closingText": "不怕难题，肯动脑筋，明天见！"
+    }
+  ]
+}

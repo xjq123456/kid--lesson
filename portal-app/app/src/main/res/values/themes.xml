@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 复用 Material Components 的无标题栏浅色主题，省得自己写一套。 -->
+    <style name="Theme.PortalApp" parent="Theme.MaterialComponents.Light.NoActionBar" />
+</resources>
