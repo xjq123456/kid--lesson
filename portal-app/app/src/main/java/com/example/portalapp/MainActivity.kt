@@ -2,6 +2,7 @@ package com.example.portalapp
 
 import android.annotation.SuppressLint
 import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
 import android.app.DownloadManager
 import android.media.AudioManager
@@ -16,6 +17,7 @@ import android.speech.tts.TextToSpeech
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
@@ -183,6 +185,7 @@ class MainActivity : AppCompatActivity() {
         ttsBridge = TtsBridge(this)
         web.addJavascriptInterface(ttsBridge!!, "AndroidTTS")
         web.addJavascriptInterface(RecBridge(this), "AndroidRec")
+        web.addJavascriptInterface(ImeBridge(this, web), "AndroidIME")
         web.setDownloadListener { url, _, _, mime, _ ->
             try {
                 val request = DownloadManager.Request(Uri.parse(url))
@@ -198,6 +201,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         web.removeJavascriptInterface("AndroidTTS")
         web.removeJavascriptInterface("AndroidRec")
+        web.removeJavascriptInterface("AndroidIME")
         ttsBridge?.shutdown()
         super.onDestroy()
     }
@@ -393,5 +397,17 @@ class RecBridge(private val activity: AppCompatActivity) {
         latch.await(4, TimeUnit.SECONDS)
         @Suppress("UNCHECKED_CAST")
         return value as T
+    }
+}
+
+/** 点麦克风时把系统输入法叫出来。话筒在输入法自己的键盘上，识别好的字会写进提问框。 */
+class ImeBridge(private val activity: AppCompatActivity, private val web: WebView) {
+    @JavascriptInterface
+    fun show() {
+        activity.runOnUiThread {
+            web.requestFocus()
+            val imm = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.showSoftInput(web, InputMethodManager.SHOW_IMPLICIT)
+        }
     }
 }
