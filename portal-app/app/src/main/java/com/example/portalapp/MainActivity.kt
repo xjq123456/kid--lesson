@@ -12,7 +12,9 @@ import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.view.KeyEvent
 import android.view.View
+import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -21,7 +23,11 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import org.json.JSONObject
 import java.io.File
@@ -51,11 +57,13 @@ class MainActivity : AppCompatActivity() {
 
     private val prefs by lazy { getSharedPreferences("portal", MODE_PRIVATE) }
     private var ttsBridge: TtsBridge? = null
+    private var pendingMic: PermissionRequest? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         web = findViewById(R.id.web)
         panel = findViewById(R.id.panel)
@@ -110,12 +118,40 @@ class MainActivity : AppCompatActivity() {
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean = false
         }
-        web.webChromeClient = WebChromeClient()   // 视频全屏、alert 等正常
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                runOnUiThread {
+                    val wantsAudio = request.resources.any { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE }
+                    if (!wantsAudio) {
+                        request.deny()
+                        return@runOnUiThread
+                    }
+                    if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                    } else {
+                        pendingMic = request
+                        ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.RECORD_AUDIO), 21)
+                    }
+                }
+            }
+        }
         web.isFocusable = true
         web.isFocusableInTouchMode = true
         // 平板 WebView 里的 speechSynthesis 经常没有中文语音。改用系统语音引擎，华为/荣耀都自带。
         ttsBridge = TtsBridge(this)
         web.addJavascriptInterface(ttsBridge!!, "AndroidTTS")
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != 21) return
+        val request = pendingMic
+        pendingMic = null
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            request?.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+        } else {
+            request?.deny()
+        }
     }
 
     override fun onDestroy() {

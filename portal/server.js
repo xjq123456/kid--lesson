@@ -54,7 +54,7 @@ function sendJSON(res, code, obj) { send(res, code, JSON.stringify(obj), "applic
 function sendFile(res, file) {
   try {
     const data = fs.readFileSync(file);
-    const t = file.endsWith(".html") ? "text/html; charset=utf-8" : file.endsWith(".js") ? "application/javascript; charset=utf-8" : "application/octet-stream";
+    const t = file.endsWith(".html") ? "text/html; charset=utf-8" : file.endsWith(".js") ? "application/javascript; charset=utf-8" : file.endsWith(".json") ? "application/json; charset=utf-8" : "application/octet-stream";
     send(res, 200, data, t);
   } catch (e) { send(res, 404, "Not Found"); }
 }
@@ -102,6 +102,19 @@ const server = http.createServer((req, res) => {
       "Cache-Control": "no-store",
     });
     fs.createReadStream(APK_FILE).pipe(res);
+    return;
+  }
+
+  if (p === "/api/ask" && req.method === "POST") {
+    readBody(req).then((buf) => {
+      let question = "";
+      try { question = JSON.parse(buf.toString() || "{}").question || ""; } catch (e) {}
+      return askText(res, question);
+    }).catch(() => { if (!res.headersSent) sendJSON(res, 400, { error: "bad request" }); });
+    return;
+  }
+  if (p === "/api/ask-audio" && req.method === "POST") {
+    readBody(req).then((buf) => askAudio(res, buf)).catch(() => { if (!res.headersSent) sendJSON(res, 400, { error: "bad request" }); });
     return;
   }
 
@@ -158,6 +171,67 @@ const server = http.createServer((req, res) => {
 
   send(res, 404, "Not Found");
 });
+
+const ASK_SYSTEM = "你在跟一个刚上一年级的中国孩子说话。孩子问什么都可以，包括很难的问题。用短句和口语回答，先说一句结论，不用成语、文言和专业术语。难的事情换成熟悉的例子来讲。一次最多四句。如果孩子一次说了很长、有好几句，先请他用一句短话再说一遍，然后再回答。";
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("error", reject);
+  });
+}
+
+async function askText(res, question) {
+  const key = process.env.OPENAI_API_KEY || "";
+  if (!key) return sendJSON(res, 503, { error: "门户还没有配置 OPENAI_API_KEY" });
+  if (!String(question).trim()) return sendJSON(res, 400, { error: "问题是空的" });
+  const upstream = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "gpt-4o-mini",
+      stream: true,
+      messages: [
+        { role: "system", content: ASK_SYSTEM },
+        { role: "user", content: String(question).slice(0, 500) },
+      ],
+    }),
+  });
+  if (!upstream.ok) {
+    const err = await upstream.text();
+    return sendJSON(res, 502, { error: err.slice(0, 180) });
+  }
+  res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store" });
+  const reader = upstream.body.getReader();
+  while (true) {
+    const step = await reader.read();
+    if (step.done) break;
+    res.write(step.value);
+  }
+  res.end();
+}
+
+async function askAudio(res, buf) {
+  const key = process.env.OPENAI_API_KEY || "";
+  if (!key) return sendJSON(res, 503, { error: "门户还没有配置 OPENAI_API_KEY" });
+  const form = new FormData();
+  form.append("model", "whisper-1");
+  form.append("language", "zh");
+  form.append("file", new Blob([buf]), "question.webm");
+  const upstream = await fetch("https://api.openai.com/v1/audio/transcriptions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + key },
+    body: form,
+  });
+  if (!upstream.ok) {
+    const err = await upstream.text();
+    return sendJSON(res, 502, { error: err.slice(0, 180) });
+  }
+  const data = await upstream.json();
+  sendJSON(res, 200, { text: data.text || "" });
+}
 
 server.listen(PORT, "0.0.0.0", () => {
   const ip = lanIP();

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>写字</title>
+<style>
+:root { --ink:#1e3a8a; --paper:#f8fafc; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+html,body { margin:0; height:100%; font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif; color:var(--ink); background:linear-gradient(180deg,#fff7ed,#e0f2fe); }
+button { font:inherit; border:0; background:#fff; color:inherit; }
+#app { height:100dvh; display:grid; grid-template-rows:auto 1fr auto auto; gap:8px; padding:10px; }
+header { display:flex; align-items:baseline; gap:12px; }
+header .ch { font-size:42px; font-weight:800; }
+header .py { font-size:28px; color:#f97316; font-weight:800; }
+header .mean { font-size:18px; color:#475569; }
+#stage { display:grid; grid-template-columns:1.2fr .8fr; gap:10px; min-height:0; }
+.box { background:#fff; border-radius:20px; box-shadow:0 10px 24px rgba(30,58,138,.08); padding:10px; min-height:0; overflow:auto; }
+svg { width:100%; height:100%; touch-action:none; }
+.order { display:flex; flex-direction:column; gap:6px; font-weight:700; }
+.order div { padding:8px 10px; border-radius:12px; background:#f8fafc; }
+#spell { font-size:32px; font-weight:800; letter-spacing:2px; min-height:44px; }
+#spell.bad { color:#ef4444; }
+.keys { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+.keys .row { display:flex; gap:6px; justify-content:center; }
+.keys button, .tones button, .go { min-width:52px; height:58px; border-radius:12px; box-shadow:0 4px 0 #e2e8f0; font-weight:800; font-size:26px; }
+.keys .row button { flex:1; max-width:78px; }
+.tones { display:flex; gap:8px; margin-top:8px; }
+.tones button { flex:1; }
+.tones button.on, .go { background:#2563eb; color:#fff; }
+#mic { position:fixed; right:18px; bottom:22px; width:76px; height:76px; border-radius:50%; background:#2563eb; color:#fff; font-size:36px; z-index:20; box-shadow:0 12px 28px rgba(37,99,235,.35); }
+#mic.on { background:#ef4444; }
+.stroke-row { display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:12px; background:#f8fafc; }
+.stroke-row svg { width:56px; height:56px; flex:none; background:#fff; border-radius:10px; }
+#ask { display:flex; gap:8px; align-items:center; padding-right:88px; }
+#ask input { flex:1; height:44px; border-radius:12px; border:1px solid #e2e8f0; padding:0 12px; font-size:18px; }
+#answer { font-size:18px; line-height:1.5; padding:0 4px; min-height:28px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="ch" id="ch"></div>
+    <div class="py" id="py"></div>
+    <div class="mean" id="mean"></div>
+    <div style="margin-left:auto;font-weight:700" id="prog"></div>
+  </header>
+  <div id="stage">
+    <div class="box" id="pad"></div>
+    <div class="box order" id="order"></div>
+  </div>
+  <div class="box">
+    <div id="spell"></div>
+    <div class="keys" id="keys"></div>
+    <div class="tones" id="tones"></div>
+  </div>
+  <div>
+    <div id="answer"></div>
+    <div id="ask">
+      <input id="q" placeholder="想问什么，说一句短话">
+      <button class="go" id="send" type="button">提问</button>
+      <button class="go" id="next" type="button">下一字</button>
+    </div>
+    <button id="mic" type="button" aria-label="说话">🎤</button>
+  </div>
+</div>
+<script>
+const TONES = ["一声","二声","三声","四声","轻声"];
+const GROUP_COLORS = ["#2563eb","#10b981","#f97316","#8b5cf6","#ec4899","#0891b2"];
+const $ = (id) => document.getElementById(id);
+let pack, strokes, index = 0, typed = "", tone = 0, painted = new Set(), passed = false, recording = null;
+
+function speak(text) {
+  const line = String(text || "");
+  if (window.AndroidTTS) { try { AndroidTTS.speak(line); return; } catch (e) {} }
+  if (!("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(line);
+  u.lang = "zh-CN";
+  u.rate = 0.92;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
+function lesson() { return pack.lessons[index]; }
+
+function groupsOf(item) {
+  const out = [];
+  let at = 0;
+  item.groups.forEach((g, gi) => {
+    const ids = [];
+    for (let i = 0; i < g.count; i++) ids.push(at++);
+    out.push({ label: g.label, ids, color: GROUP_COLORS[gi % GROUP_COLORS.length] });
+  });
+  return out;
+}
+
+function render() {
+  const item = lesson();
+  const data = strokes[item.char] || [];
+  $("ch").textContent = item.char;
+  $("py").textContent = item.pinyin;
+  $("mean").textContent = item.meaning + " · " + item.words.join("、");
+  $("prog").textContent = (index + 1) + " / " + pack.lessons.length;
+  typed = ""; tone = 0; painted = new Set(); passed = false;
+  $("spell").textContent = "";
+  $("spell").classList.remove("bad");
+  $("tones").hidden = true;
+  const order = $("order");
+  order.replaceChildren();
+  const groups = groupsOf(item);
+  data.forEach((stroke, i) => {
+    const g = groups.find((group) => group.ids.includes(i));
+    const row = document.createElement("div");
+    row.className = "stroke-row";
+    row.appendChild(strokePicture(stroke));
+    const label = document.createElement("span");
+    label.textContent = "第" + (i + 1) + "笔 · " + (g ? g.label : "");
+    row.appendChild(label);
+    order.appendChild(row);
+  });
+  draw(item, data, groups);
+  refreshSpell();
+  speak(item.char + "，" + item.pinyin + "。" + item.words.join("，"));
+}
+
+function strokePicture(stroke) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 1024 1024");
+  const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  g.setAttribute("transform", "scale(1, -1) translate(0, -900)");
+  const ink = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  ink.setAttribute("d", stroke.d);
+  ink.setAttribute("fill", "#1e3a8a");
+  g.appendChild(ink);
+  svg.appendChild(g);
+  return svg;
+}
+
+function draw(item, data, groups) {
+  const pad = $("pad");
+  pad.replaceChildren();
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 1024 1024");
+  const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  g.setAttribute("transform", "scale(1, -1) translate(0, -900)");
+  data.forEach((s, i) => {
+    const ink = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    ink.setAttribute("d", s.d);
+    ink.setAttribute("fill", "#e5e7eb");
+    ink.setAttribute("stroke", "#cbd5e1");
+    ink.setAttribute("stroke-width", "6");
+    ink.dataset.i = String(i);
+    const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    const median = (s.median || []).map((p) => p.join(",")).join(" L ");
+    hit.setAttribute("d", median ? "M " + median : s.d);
+    hit.setAttribute("fill", "none");
+    hit.setAttribute("stroke", "transparent");
+    hit.setAttribute("stroke-width", String(pack.hitWidth || 150));
+    hit.setAttribute("stroke-linecap", "round");
+    hit.setAttribute("stroke-linejoin", "round");
+    hit.dataset.i = String(i);
+    const paint = () => colorStroke(i, ink, groups);
+    hit.addEventListener("pointerdown", paint);
+    hit.addEventListener("pointerenter", (e) => { if (e.buttons) paint(); });
+    g.appendChild(ink);
+    g.appendChild(hit);
+  });
+  svg.appendChild(g);
+  pad.appendChild(svg);
+}
+
+function colorStroke(i, ink, groups) {
+  painted.add(i);
+  const g = groups.find((group) => group.ids.includes(i));
+  const done = g && g.ids.every((id) => painted.has(id));
+  if (done) {
+    g.ids.forEach((id) => {
+      const node = document.querySelector('#pad path[data-i="' + id + '"][fill]');
+      if (node) node.setAttribute("fill", g.color);
+    });
+  } else {
+    ink.setAttribute("fill", "#fdba74");
+  }
+}
+
+function refreshSpell() {
+  const item = lesson();
+  const body = (item.initial + item.final).toLowerCase();
+  const ready = typed.toLowerCase() === body;
+  if (!ready) tone = 0;
+  $("tones").hidden = !ready;
+  const toneName = tone ? TONES[tone - 1] : "";
+  $("spell").textContent = (typed || "打拼音") + (ready ? " · " + (toneName || "选声调") : "");
+  const now = ready && tone === item.tone;
+  $("spell").classList.toggle("bad", typed.length > 1 && !body.startsWith(typed.toLowerCase()) && !ready);
+  if (now && !passed) speak("对了，" + item.words.join("，"));
+  passed = now;
+}
+
+function buildKeys() {
+  const keys = $("keys");
+  const rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm", ["zh", "ch", "sh", "ü", "删"]];
+  rows.forEach((row) => {
+    const line = document.createElement("div");
+    line.className = "row";
+    const letters = Array.isArray(row) ? row : row.split("");
+    letters.forEach((k) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = k;
+      b.onclick = () => {
+        if (k === "删") typed = typed.slice(0, -1);
+        else if (k === "ü") typed += "v";
+        else typed += k;
+        refreshSpell();
+      };
+      line.appendChild(b);
+    });
+    keys.appendChild(line);
+  });
+  TONES.forEach((name, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = name;
+    b.onclick = () => { tone = i + 1; refreshSpell(); };
+    $("tones").appendChild(b);
+  });
+}
+
+async function ask(question) {
+  const answer = $("answer");
+  answer.textContent = "";
+  speak("");
+  const res = await fetch("/api/ask", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question })
+  });
+  if (!res.ok || !res.body) {
+    const err = await res.json().catch(() => ({}));
+    answer.textContent = err.error || "现在问不了";
+    return;
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = "", spoken = "";
+  while (true) {
+    const step = await reader.read();
+    if (step.done) break;
+    buf += decoder.decode(step.value, { stream: true });
+    const lines = buf.split("\n");
+    buf = lines.pop();
+    lines.forEach((line) => {
+      if (!line.startsWith("data: ")) return;
+      const payload = line.slice(6).trim();
+      if (payload === "[DONE]") return;
+      try {
+        const json = JSON.parse(payload);
+        const bit = json.choices && json.choices[0] && json.choices[0].delta && json.choices[0].delta.content;
+        if (bit) answer.textContent += bit;
+      } catch (e) {}
+    });
+    const text = answer.textContent;
+    const cut = Math.max(text.lastIndexOf("。"), text.lastIndexOf("！"), text.lastIndexOf("？"));
+    if (cut >= spoken.length) {
+      speak(text.slice(spoken.length, cut + 1));
+      spoken = text.slice(0, cut + 1);
+    }
+  }
+  if (answer.textContent.slice(spoken.length)) speak(answer.textContent.slice(spoken.length));
+}
+
+async function listen() {
+  if (recording) {
+    recording.stop();
+    return;
+  }
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const rec = new MediaRecorder(stream);
+  const bits = [];
+  rec.ondataavailable = (e) => bits.push(e.data);
+  rec.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop());
+    recording = null;
+    $("mic").classList.remove("on");
+    $("mic").textContent = "🎤";
+    const blob = new Blob(bits, { type: rec.mimeType || "audio/webm" });
+    const res = await fetch("/api/ask-audio", { method: "POST", body: blob });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { $("answer").textContent = data.error || "没有听清"; return; }
+    $("q").value = data.text || "";
+    if (data.text) ask(data.text);
+  };
+  recording = rec;
+  $("mic").classList.add("on");
+  $("mic").textContent = "■";
+  rec.start();
+}
+
+$("send").onclick = () => { const q = $("q").value.trim(); if (q) ask(q); };
+$("mic").onclick = () => listen().catch(() => { $("answer").textContent = "先允许这个应用使用麦克风。你也可以在下面打一句短话来问。"; });
+$("next").onclick = () => {
+  if (!passed) { $("spell").classList.add("bad"); return; }
+  index = (index + 1) % pack.lessons.length;
+  render();
+};
+
+Promise.all([
+  fetch("lessons.json").then((r) => r.json()),
+  fetch("strokes.json").then((r) => r.json())
+]).then(([lessons, strokeData]) => {
+  pack = lessons;
+  strokes = strokeData;
+  buildKeys();
+  render();
+});
+</script>
+</body>
+</html>
