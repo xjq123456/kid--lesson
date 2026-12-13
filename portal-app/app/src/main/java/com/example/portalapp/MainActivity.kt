@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
+import android.provider.MediaStore
 import android.speech.tts.TextToSpeech
 import android.view.KeyEvent
 import android.view.View
@@ -28,6 +29,7 @@ import android.webkit.WebSettings
 import android.webkit.URLUtil
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.ValueCallback
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -76,6 +78,14 @@ class MainActivity : AppCompatActivity() {
     private val prefs by lazy { getSharedPreferences("portal", MODE_PRIVATE) }
     private var ttsBridge: TtsBridge? = null
     private var pendingMic: PermissionRequest? = null
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var cameraPhotoFile: File? = null
+    private val photoPick = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = if (result.resultCode == RESULT_OK) {
+            result.data?.data ?: cameraPhotoFile?.let { FileProvider.getUriForFile(this, "${packageName}.fileprovider", it) }
+        } else null
+        finishPhotoPick(uri != null, uri)
+    }
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val request = pendingMic
         pendingMic = null
@@ -243,6 +253,37 @@ class MainActivity : AppCompatActivity() {
             }
         }
         web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView,
+                callback: ValueCallback<Array<Uri>>,
+                params: FileChooserParams
+            ): Boolean {
+                filePathCallback?.onReceiveValue(null)
+                filePathCallback = callback
+                val dir = File(cacheDir, "camera")
+                dir.mkdirs()
+                val photo = File(dir, "pick-${System.currentTimeMillis()}.jpg")
+                cameraPhotoFile = photo
+                val uri = FileProvider.getUriForFile(
+                    this@MainActivity,
+                    "${packageName}.fileprovider",
+                    photo
+                )
+                val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                    putExtra(MediaStore.EXTRA_OUTPUT, uri)
+                    addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                }
+                val galleryIntent = Intent(Intent.ACTION_PICK).apply { type = "image/*" }
+                val chooser = Intent.createChooser(cameraIntent, "拍照或选图片")
+                chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(galleryIntent))
+                try {
+                    photoPick.launch(chooser)
+                } catch (e: Exception) {
+                    finishPhotoPick(false, null)
+                }
+                return true
+            }
+
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread {
                     val resources = request.resources
@@ -283,6 +324,13 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) {
             }
         }
+    }
+
+    /** 把系统拍照/选图的结果回传给网页的 input file，网页那条链路不用改。 */
+    private fun finishPhotoPick(ok: Boolean, uri: Uri?) {
+        val cb = filePathCallback ?: return
+        filePathCallback = null
+        cb.onReceiveValue(if (ok && uri != null) arrayOf(uri) else null)
     }
 
     override fun onDestroy() {
