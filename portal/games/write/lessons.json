@@ -1,0 +1,17 @@
+{
+  "hitWidth": 150,
+  "lessons": [
+    {"char": "力", "pinyin": "lì", "initial": "l", "final": "i", "tone": 4, "meaning": "用劲", "groups": [{"label": "横折钩", "count": 1}, {"label": "撇", "count": 1}], "words": ["力气"]},
+    {"char": "尖", "pinyin": "jiān", "initial": "j", "final": "ian", "tone": 1, "meaning": "一头细一头粗", "groups": [{"label": "小", "count": 3}, {"label": "大", "count": 3}], "words": ["笔尖"]},
+    {"char": "尘", "pinyin": "chén", "initial": "ch", "final": "en", "tone": 2, "meaning": "细小的土", "groups": [{"label": "小", "count": 3}, {"label": "土", "count": 3}], "words": ["灰尘"]},
+    {"char": "众", "pinyin": "zhòng", "initial": "zh", "final": "ong", "tone": 4, "meaning": "很多人", "groups": [{"label": "人", "count": 2}, {"label": "人", "count": 2}, {"label": "人", "count": 2}], "words": ["众人"]},
+    {"char": "双", "pinyin": "shuāng", "initial": "sh", "final": "uang", "tone": 1, "meaning": "两个", "groups": [{"label": "又", "count": 2}, {"label": "又", "count": 2}], "words": ["双手"]},
+    {"char": "森", "pinyin": "sēn", "initial": "s", "final": "en", "tone": 1, "meaning": "很多树", "groups": [{"label": "木", "count": 4}, {"label": "木", "count": 4}, {"label": "木", "count": 4}], "words": ["森林"]},
+    {"char": "林", "pinyin": "lín", "initial": "l", "final": "in", "tone": 2, "meaning": "许多树", "groups": [{"label": "木", "count": 4}, {"label": "木", "count": 4}], "words": ["树林"]},
+    {"char": "不", "pinyin": "bù", "initial": "b", "final": "u", "tone": 4, "meaning": "表示否定", "groups": [{"label": "横", "count": 1}, {"label": "撇竖", "count": 2}, {"label": "点", "count": 1}], "words": ["不是"]},
+    {"char": "条", "pinyin": "tiáo", "initial": "t", "final": "iao", "tone": 2, "meaning": "细长的东西", "groups": [{"label": "夂", "count": 3}, {"label": "木", "count": 4}], "words": ["一条"]},
+    {"char": "心", "pinyin": "xīn", "initial": "x", "final": "in", "tone": 1, "meaning": "心里的想法", "groups": [{"label": "点", "count": 1}, {"label": "斜钩", "count": 1}, {"label": "点", "count": 2}], "words": ["开心"]},
+    {"char": "金", "pinyin": "jīn", "initial": "j", "final": "in", "tone": 1, "meaning": "一种闪亮的金属", "groups": [{"label": "人", "count": 2}, {"label": "两横一竖", "count": 3}, {"label": "两点一横", "count": 3}], "words": ["金子"]},
+    {"char": "教", "pinyin": "jiāo", "initial": "j", "final": "iao", "tone": 1, "meaning": "把本领告诉别人", "groups": [{"label": "左上", "count": 5}, {"label": "子", "count": 3}, {"label": "攵", "count": 3}], "words": ["教书"]}
+  ]
+}

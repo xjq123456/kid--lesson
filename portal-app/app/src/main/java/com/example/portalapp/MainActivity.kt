@@ -3,11 +3,14 @@ package com.example.portalapp
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.Intent
+import android.app.DownloadManager
 import android.media.AudioManager
+import android.media.MediaRecorder
 import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.view.KeyEvent
@@ -18,6 +21,7 @@ import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
+import android.webkit.URLUtil
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
@@ -153,10 +157,22 @@ class MainActivity : AppCompatActivity() {
         // 平板 WebView 里的 speechSynthesis 经常没有中文语音。改用系统语音引擎，华为/荣耀都自带。
         ttsBridge = TtsBridge(this)
         web.addJavascriptInterface(ttsBridge!!, "AndroidTTS")
+        web.addJavascriptInterface(RecBridge(this), "AndroidRec")
+        web.setDownloadListener { url, _, _, mime, _ ->
+            try {
+                val request = DownloadManager.Request(Uri.parse(url))
+                request.setMimeType(mime)
+                request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url, null, mime))
+                (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+            } catch (_: Exception) {
+            }
+        }
     }
 
     override fun onDestroy() {
         web.removeJavascriptInterface("AndroidTTS")
+        web.removeJavascriptInterface("AndroidRec")
         ttsBridge?.shutdown()
         super.onDestroy()
     }
@@ -296,5 +312,46 @@ class TtsBridge(private val activity: AppCompatActivity) {
         tts?.stop()
         tts?.shutdown()
         tone.release()
+    }
+}
+
+/** 网页在 http 局域网里不能直接用浏览器录音，所以由系统自己录。 */
+class RecBridge(private val activity: AppCompatActivity) {
+    private var recorder: MediaRecorder? = null
+    private var file: File? = null
+
+    @JavascriptInterface
+    fun start(): Boolean {
+        return try {
+            val out = File(activity.cacheDir, "ask.m4a")
+            if (out.exists()) out.delete()
+            val rec = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(activity) else MediaRecorder()
+            rec.setAudioSource(MediaRecorder.AudioSource.MIC)
+            rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            rec.setOutputFile(out.absolutePath)
+            rec.prepare()
+            rec.start()
+            recorder = rec
+            file = out
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    @JavascriptInterface
+    fun stop(): String {
+        return try {
+            recorder?.stop()
+            recorder?.release()
+            recorder = null
+            val data = file?.readBytes() ?: return ""
+            android.util.Base64.encodeToString(data, android.util.Base64.NO_WRAP)
+        } catch (_: Exception) {
+            recorder?.release()
+            recorder = null
+            ""
+        }
     }
 }

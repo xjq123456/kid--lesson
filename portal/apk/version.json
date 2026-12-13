@@ -1,6 +1,6 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2",
-  "notes": "屏幕保持常亮，并允许写字练习使用麦克风",
+  "versionCode": 4,
+  "versionName": "1.3",
+  "notes": "麦克风改为系统录音，文件可以在网页里打开并下载",
   "url": "/apk/portal.apk"
 }

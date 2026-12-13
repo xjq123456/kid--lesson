@@ -1,0 +1,19 @@
+{
+  "resources": [
+    {
+      "remark": "排队游戏",
+      "url": "/games/queue/",
+      "type": "game",
+      "id": 1,
+      "created_at": 1797140722236
+    },
+    {
+      "remark": "写字",
+      "url": "/games/write/",
+      "type": "game",
+      "id": 2,
+      "created_at": 1797144000000
+    }
+  ],
+  "next_id": 3
+}

@@ -69,6 +69,7 @@ const server = http.createServer((req, res) => {
   if (p === "/" ) return sendFile(res, path.join(ROOT, "static", "portal.html"));
   if (p === "/admin") return sendFile(res, path.join(ROOT, "static", "admin.html"));
   if (p === "/play") return sendFile(res, path.join(ROOT, "static", "play.html"));
+  if (p === "/disk") return sendFile(res, path.join(ROOT, "static", "disk.html"));
 
   if (p === "/api/app") {
     if (req.method === "GET") {
@@ -114,7 +115,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (p === "/api/ask-audio" && req.method === "POST") {
-    readBody(req).then((buf) => askAudio(res, buf)).catch(() => { if (!res.headersSent) sendJSON(res, 400, { error: "bad request" }); });
+    readBody(req).then((buf) => askAudio(res, buf, req.headers["content-type"] || "")).catch(() => { if (!res.headersSent) sendJSON(res, 400, { error: "bad request" }); });
     return;
   }
 
@@ -158,6 +159,35 @@ const server = http.createServer((req, res) => {
     }
     return send(res, 404, "Not Found");
   }
+  if (p === "/api/disk") {
+    const rel = u.searchParams.get("p") || "";
+    const full = safeShare(rel);
+    if (!full || !fs.existsSync(full) || !fs.statSync(full).isDirectory()) return sendJSON(res, 404, { error: "没有这个文件夹" });
+    const root = shareRoot();
+    const parent = full === root ? null : path.relative(root, path.dirname(full));
+    const entries = fs.readdirSync(full, { withFileTypes: true })
+      .filter((item) => !item.name.startsWith("."))
+      .map((item) => ({
+        name: item.name,
+        dir: item.isDirectory(),
+        path: path.relative(root, path.join(full, item.name)),
+        size: item.isFile() ? fs.statSync(path.join(full, item.name)).size : 0,
+      }))
+      .sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name, "zh"));
+    return sendJSON(res, 200, { path: full, parent, entries });
+  }
+  if (p === "/api/disk/file") {
+    const full = safeShare(u.searchParams.get("p") || "");
+    if (!full || !fs.existsSync(full) || !fs.statSync(full).isFile()) return send(res, 404, "Not Found");
+    res.writeHead(200, {
+      "Content-Type": "application/octet-stream",
+      "Content-Disposition": "inline; filename=\"" + path.basename(full) + "\"",
+      "Content-Length": fs.statSync(full).size,
+    });
+    fs.createReadStream(full).pipe(res);
+    return;
+  }
+
   if (p.startsWith("/games/")) {
     const rel = decodeURIComponent(p.slice("/games/".length));
     const full = path.join(ROOT, "games", rel);
@@ -173,6 +203,16 @@ const server = http.createServer((req, res) => {
 });
 
 const ASK_SYSTEM = "你在跟一个刚上一年级的中国孩子说话。孩子问什么都可以，包括很难的问题。用短句和口语回答，先说一句结论，不用成语、文言和专业术语。难的事情换成熟悉的例子来讲。一次最多四句。如果孩子一次说了很长、有好几句，先请他用一句短话再说一遍，然后再回答。";
+
+function shareRoot() {
+  return path.resolve(process.env.PORTAL_SHARE || os.homedir());
+}
+function safeShare(rel) {
+  const root = shareRoot();
+  const full = path.resolve(root, rel || ".");
+  if (full !== root && !full.startsWith(root + path.sep)) return null;
+  return full;
+}
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -213,13 +253,14 @@ async function askText(res, question) {
   res.end();
 }
 
-async function askAudio(res, buf) {
+async function askAudio(res, buf, type) {
   const key = process.env.OPENAI_API_KEY || "";
   if (!key) return sendJSON(res, 503, { error: "门户还没有配置 OPENAI_API_KEY" });
+  const name = String(type).includes("mp4") ? "question.m4a" : "question.webm";
   const form = new FormData();
   form.append("model", "whisper-1");
   form.append("language", "zh");
-  form.append("file", new Blob([buf]), "question.webm");
+  form.append("file", new Blob([buf]), name);
   const upstream = await fetch("https://api.openai.com/v1/audio/transcriptions", {
     method: "POST",
     headers: { Authorization: "Bearer " + key },

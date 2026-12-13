@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>文件</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:#1e3a8a;background:#f8fafc;padding:16px}
+a{color:#2563eb;text-decoration:none}
+h1{font-size:24px;margin:8px 0}
+.path{color:#64748b;word-break:break-all}
+ul{list-style:none;padding:0}
+li{background:#fff;border-radius:12px;margin:8px 0;padding:14px 16px;display:flex;justify-content:space-between;gap:12px;box-shadow:0 6px 16px rgba(15,23,42,.06)}
+button{font:inherit;border:0;background:#2563eb;color:#fff;border-radius:10px;padding:10px 14px}
+</style>
+</head>
+<body>
+<a href="/">← 回门户</a>
+<h1>电脑上的文件</h1>
+<div class="path" id="path"></div>
+<ul id="list"></ul>
+<script>
+const params = new URLSearchParams(location.search);
+const here = params.get("p") || "";
+function openDir(p){ location.search = "?p=" + encodeURIComponent(p); }
+fetch("/api/disk?p=" + encodeURIComponent(here)).then(r=>r.json()).then(data=>{
+  if(data.error){ document.getElementById("path").textContent = data.error; return; }
+  document.getElementById("path").textContent = data.path;
+  const ul = document.getElementById("list");
+  if(data.parent !== null){
+    const li = document.createElement("li");
+    li.innerHTML = "<b>返回上一层</b>";
+    li.onclick = () => openDir(data.parent);
+    ul.appendChild(li);
+  }
+  data.entries.forEach(item=>{
+    const li = document.createElement("li");
+    const name = document.createElement("b");
+    name.textContent = (item.dir ? "📁 " : "📄 ") + item.name;
+    li.appendChild(name);
+    if(item.dir) li.onclick = () => openDir(item.path);
+    else {
+      const a = document.createElement("a");
+      a.href = "/api/disk/file?p=" + encodeURIComponent(item.path);
+      a.textContent = "打开";
+      li.appendChild(a);
+    }
+    ul.appendChild(li);
+  });
+});
+</script>
+</body>
+</html>

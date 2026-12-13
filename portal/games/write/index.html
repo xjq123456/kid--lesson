@@ -272,7 +272,38 @@ async function ask(question) {
   if (answer.textContent.slice(spoken.length)) speak(answer.textContent.slice(spoken.length));
 }
 
+function markMic(on) {
+  $("mic").classList.toggle("on", on);
+  $("mic").textContent = on ? "■" : "🎤";
+}
+async function sendAudio(blob, type) {
+  const res = await fetch("/api/ask-audio", { method: "POST", headers: { "Content-Type": type }, body: blob });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { $("answer").textContent = data.error || "没有听清"; return; }
+  $("q").value = data.text || "";
+  if (data.text) ask(data.text);
+}
 async function listen() {
+  if (window.AndroidRec) {
+    if (recording) {
+      const b64 = AndroidRec.stop();
+      recording = null;
+      markMic(false);
+      if (!b64) { $("answer").textContent = "没有录到声音。也可以在下面打一句短话。"; return; }
+      const raw = atob(b64);
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      await sendAudio(new Blob([bytes], { type: "audio/mp4" }), "audio/mp4");
+      return;
+    }
+    if (!AndroidRec.start()) {
+      $("answer").textContent = "麦克风没有开始。请到系统设置里允许本应用使用麦克风，也可以在下面打一句短话。";
+      return;
+    }
+    recording = true;
+    markMic(true);
+    return;
+  }
   if (recording) {
     recording.stop();
     return;
@@ -284,18 +315,11 @@ async function listen() {
   rec.onstop = async () => {
     stream.getTracks().forEach((t) => t.stop());
     recording = null;
-    $("mic").classList.remove("on");
-    $("mic").textContent = "🎤";
-    const blob = new Blob(bits, { type: rec.mimeType || "audio/webm" });
-    const res = await fetch("/api/ask-audio", { method: "POST", body: blob });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) { $("answer").textContent = data.error || "没有听清"; return; }
-    $("q").value = data.text || "";
-    if (data.text) ask(data.text);
+    markMic(false);
+    await sendAudio(new Blob(bits, { type: rec.mimeType || "audio/webm" }), rec.mimeType || "audio/webm");
   };
   recording = rec;
-  $("mic").classList.add("on");
-  $("mic").textContent = "■";
+  markMic(true);
   rec.start();
 }
 
