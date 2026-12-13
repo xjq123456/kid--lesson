@@ -11,8 +11,8 @@ android {
         applicationId "com.example.portalapp"
         minSdk 24          // 两台平板都很新，24 覆盖无压力
         targetSdk 34
-        versionCode 7
-        versionName "1.6"
+        versionCode 8
+        versionName "1.7"
     }
 
     buildTypes {

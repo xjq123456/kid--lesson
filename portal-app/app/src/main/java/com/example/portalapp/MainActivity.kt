@@ -50,9 +50,9 @@ import java.util.Locale
  * 一个最小的 WebView 壳。
  *
  * 流程：
- *  - 首次打开没有保存过网址 → 显示输入面板，预填一个默认局域网地址，改完点"打开"保存并加载。
- *  - 以后打开直接加载保存的门户网址，看到资源卡片，点哪个玩哪个 / 看哪个。
- *  - 顶部一个"改网址"按钮，随时切换到 ngrok 链接。
+ *  - 打开就去读公网上的 go.txt，截取里面的穿透地址再进入门户。
+ *  - 读不到或页面进不去，才出现确认。确认仍进不去，再改下面的网址。
+ *  - 「改网址」在左下角，不挡右上角的学习按钮。
  *
  * 刻意把所有 WebView 设置都开足（JS、DOM storage、宽视口、混合内容、内联视频），
  * 这样排队的网页游戏和视频播放页都能在 WebView 里直接跑，不需要额外适配。
@@ -87,8 +87,10 @@ class MainActivity : AppCompatActivity() {
         btnGo = findViewById(R.id.btnGo)
         btnEdit = findViewById(R.id.btnEdit)
 
-        // 默认填一个局域网占位地址，省得空白不知道怎么填
-        etUrl.setText(prefs.getString("url", getString(R.string.default_url)))
+        if (!prefs.getBoolean("use_public_pointer", false)) {
+            prefs.edit().putString("url", getString(R.string.default_url)).putBoolean("use_public_pointer", true).apply()
+        }
+        etUrl.setText(pointer())
 
         setupWebView()
 
@@ -96,19 +98,57 @@ class MainActivity : AppCompatActivity() {
             val u = etUrl.text.toString().trim()
             if (u.isNotEmpty()) {
                 prefs.edit().putString("url", u).apply()
-                panel.visibility = View.GONE
-                web.loadUrl(u)
-                checkUpdate()
+                openPortal()
             }
         }
         btnEdit.setOnClickListener { showPanel() }
 
+        openPortal()
+    }
+
+    /** 平板保存的是公网跳转文件，不是穿透地址本身。穿透地址变了也不用改平板。 */
+    private fun pointer(): String {
         val saved = prefs.getString("url", null)
-        if (saved != null && saved.isNotEmpty()) {
-            web.loadUrl(saved)
-            checkUpdate()
-        } else {
-            showPanel()
+        return if (saved.isNullOrBlank()) getString(R.string.default_url) else saved
+    }
+
+    private fun openPortal() {
+        panel.visibility = View.GONE
+        val pointer = pointer()
+        Thread {
+            try {
+                val conn = URL(pointer).openConnection() as HttpURLConnection
+                conn.connectTimeout = 8000
+                conn.readTimeout = 8000
+                conn.instanceFollowRedirects = true
+                if (conn.responseCode >= 400) throw java.io.IOException("bad")
+                val text = conn.inputStream.bufferedReader().use { it.readText() }.trim()
+                val dest = pickDestination(pointer, text) ?: throw java.io.IOException("no address")
+                runOnUiThread {
+                    rememberPortal(dest)
+                    web.loadUrl(dest)
+                    checkUpdate()
+                }
+            } catch (_: Exception) {
+                runOnUiThread { showPanel() }
+            }
+        }.start()
+    }
+
+    /** go.txt 里几乎只有一个网址时，就跳过去。内容很长时，说明这个地址本身就是门户。 */
+    private fun pickDestination(pointer: String, body: String): String? {
+        val match = Regex("""https?://\S+""").find(body)?.value?.trimEnd('.', ',', '"', '\'')
+        if (match != null && body.length < 400) return match
+        if (body.length >= 400) return pointer
+        return null
+    }
+
+    private var portalOrigin: String? = null
+
+    private fun rememberPortal(dest: String) {
+        val uri = Uri.parse(dest)
+        if (!uri.scheme.isNullOrEmpty() && !uri.authority.isNullOrEmpty()) {
+            portalOrigin = uri.scheme + "://" + uri.authority
         }
     }
 
@@ -121,6 +161,7 @@ class MainActivity : AppCompatActivity() {
         lastErrorBack = now
         view.post {
             if (view.canGoBack()) view.goBack()
+            else showPanel()
         }
     }
 
@@ -227,12 +268,7 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun portalBase(): String? {
-        val saved = prefs.getString("url", null) ?: return null
-        val uri = Uri.parse(saved)
-        if (uri.scheme.isNullOrEmpty() || uri.authority.isNullOrEmpty()) return null
-        return uri.scheme + "://" + uri.authority
-    }
+    private fun portalBase(): String? = portalOrigin
 
     private fun askUpdate(apkUrl: String, versionName: String, notes: String) {
         val message = if (notes.isBlank()) "发现新版本 $versionName" else "发现新版本 $versionName\n$notes"

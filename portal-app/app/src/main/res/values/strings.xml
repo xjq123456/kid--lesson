@@ -2,9 +2,9 @@
 <resources>
     <string name="app_name">学习门户</string>
     <string name="btn_edit">改网址</string>
-    <string name="btn_go">打开</string>
-    <string name="panel_title">输入门户网址</string>
-    <string name="url_hint">http://局域网IP:8090/ 或 ngrok 链接</string>
-    <!-- 默认网址：改成你自己电脑的局域网 IP，装上就能直接用。 -->
-    <string name="default_url">http://192.168.1.5:8090/</string>
+    <string name="btn_go">确认</string>
+    <string name="panel_title">进不去时再改网址</string>
+    <string name="url_hint">确认进不去，再改这里</string>
+    <!-- 平板每次打开先读这个公网文件，里面是当前的穿透地址。 -->
+    <string name="default_url">https://raw.githubusercontent.com/xjq123456/kid--lesson/main/go.txt</string>
 </resources>
