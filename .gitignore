@@ -2,6 +2,7 @@ node_modules
 portal/apk/*.apk
 portal/disk-auth.json
 portal/ai.json
+portal/tunnel.json
 dist
 .DS_Store
 .env

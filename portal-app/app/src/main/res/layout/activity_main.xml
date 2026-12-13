@@ -35,6 +35,7 @@
         android:visibility="gone">
 
         <TextView
+            android:id="@+id/panelTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/panel_title"
@@ -42,6 +43,16 @@
             android:textStyle="bold"
             android:gravity="center"
             android:layout_marginBottom="16dp" />
+
+        <EditText
+            android:id="@+id/etKey"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/key_hint"
+            android:inputType="textPassword"
+            android:textSize="18sp"
+            android:padding="14dp"
+            android:background="#99FFFFFF" />
 
         <EditText
             android:id="@+id/etUrl"

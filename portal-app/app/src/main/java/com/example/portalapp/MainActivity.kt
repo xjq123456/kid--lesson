@@ -31,6 +31,12 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.TextView
+import android.util.Base64
+import java.security.MessageDigest
+import javax.crypto.Cipher
+import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.SecretKeySpec
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.result.contract.ActivityResultContracts
@@ -62,6 +68,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private lateinit var panel: LinearLayout
     private lateinit var etUrl: EditText
+    private lateinit var etKey: EditText
+    private lateinit var panelTitle: TextView
     private lateinit var btnGo: Button
     private lateinit var btnEdit: Button
 
@@ -84,6 +92,8 @@ class MainActivity : AppCompatActivity() {
         web = findViewById(R.id.web)
         panel = findViewById(R.id.panel)
         etUrl = findViewById(R.id.etUrl)
+        etKey = findViewById(R.id.etKey)
+        panelTitle = findViewById(R.id.panelTitle)
         btnGo = findViewById(R.id.btnGo)
         btnEdit = findViewById(R.id.btnEdit)
 
@@ -91,19 +101,21 @@ class MainActivity : AppCompatActivity() {
             prefs.edit().putString("url", getString(R.string.default_url)).putBoolean("use_public_pointer", true).apply()
         }
         etUrl.setText(pointer())
+        etKey.setText(prefs.getString("aes_key", ""))
 
         setupWebView()
 
         btnGo.setOnClickListener {
+            val key = etKey.text.toString()
             val u = etUrl.text.toString().trim()
-            if (u.isNotEmpty()) {
-                prefs.edit().putString("url", u).apply()
-                openPortal()
-            }
+            if (key.isBlank() || u.isEmpty()) return@setOnClickListener
+            prefs.edit().putString("aes_key", key).putString("url", u).apply()
+            openPortal()
         }
-        btnEdit.setOnClickListener { showPanel() }
+        btnEdit.setOnClickListener { showPanel(null) }
 
-        openPortal()
+        if (prefs.getString("aes_key", "").isNullOrBlank()) showPanel(null)
+        else openPortal()
     }
 
     /** 平板保存的是公网跳转文件，不是穿透地址本身。穿透地址变了也不用改平板。 */
@@ -112,7 +124,14 @@ class MainActivity : AppCompatActivity() {
         return if (saved.isNullOrBlank()) getString(R.string.default_url) else saved
     }
 
+    private fun savedKey(): String = prefs.getString("aes_key", "") ?: ""
+
     private fun openPortal() {
+        val key = savedKey()
+        if (key.isBlank()) {
+            showPanel(null)
+            return
+        }
         panel.visibility = View.GONE
         val pointer = pointer()
         Thread {
@@ -123,24 +142,36 @@ class MainActivity : AppCompatActivity() {
                 conn.instanceFollowRedirects = true
                 if (conn.responseCode >= 400) throw java.io.IOException("bad")
                 val text = conn.inputStream.bufferedReader().use { it.readText() }.trim()
-                val dest = pickDestination(pointer, text) ?: throw java.io.IOException("no address")
+                val dest = decryptTunnel(text, key) ?: throw java.io.IOException("key")
                 runOnUiThread {
                     rememberPortal(dest)
                     web.loadUrl(dest)
                     checkUpdate()
                 }
-            } catch (_: Exception) {
-                runOnUiThread { showPanel() }
+            } catch (e: Exception) {
+                val mismatch = e.message == "key"
+                runOnUiThread { showPanel(if (mismatch) getString(R.string.key_mismatch) else null) }
             }
         }.start()
     }
 
-    /** go.txt 里几乎只有一个网址时，就跳过去。内容很长时，说明这个地址本身就是门户。 */
-    private fun pickDestination(pointer: String, body: String): String? {
-        val match = Regex("""https?://\S+""").find(body)?.value?.trimEnd('.', ',', '"', '\'')
-        if (match != null && body.length < 400) return match
-        if (body.length >= 400) return pointer
-        return null
+    /** go.txt 是 AES 密文：前 16 字节是向量，后面是地址。密钥用 SHA-256 变成 32 字节。 */
+    private fun decryptTunnel(payload: String, passphrase: String): String? {
+        return try {
+            val raw = Base64.decode(payload.trim(), Base64.DEFAULT)
+            if (raw.size <= 16) return null
+            val keyBytes = MessageDigest.getInstance("SHA-256").digest(passphrase.toByteArray(Charsets.UTF_8))
+            val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                SecretKeySpec(keyBytes, "AES"),
+                IvParameterSpec(raw.copyOfRange(0, 16))
+            )
+            val text = String(cipher.doFinal(raw.copyOfRange(16, raw.size)), Charsets.UTF_8).trim()
+            if (text.startsWith("http://") || text.startsWith("https://")) text else null
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private var portalOrigin: String? = null
@@ -161,12 +192,14 @@ class MainActivity : AppCompatActivity() {
         lastErrorBack = now
         view.post {
             if (view.canGoBack()) view.goBack()
-            else showPanel()
+            else showPanel(null)
         }
     }
 
-    private fun showPanel() {
-        etUrl.setText(prefs.getString("url", getString(R.string.default_url)))
+    private fun showPanel(hint: String?) {
+        etUrl.setText(pointer())
+        if (etKey.text.isNullOrBlank()) etKey.setText(savedKey())
+        panelTitle.text = hint ?: getString(R.string.panel_title)
         panel.visibility = View.VISIBLE
     }
 
