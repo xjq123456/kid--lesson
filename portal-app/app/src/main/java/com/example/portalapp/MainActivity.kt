@@ -142,7 +142,7 @@ class MainActivity : AppCompatActivity() {
                 conn.instanceFollowRedirects = true
                 if (conn.responseCode >= 400) throw java.io.IOException("bad")
                 val text = conn.inputStream.bufferedReader().use { it.readText() }.trim()
-                val dest = decryptTunnel(text, key) ?: throw java.io.IOException("key")
+                val dest = decryptTunnel(cipherText(text), key) ?: throw java.io.IOException("key")
                 runOnUiThread {
                     rememberPortal(dest)
                     web.loadUrl(dest)
@@ -153,6 +153,19 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread { showPanel(if (mismatch) getString(R.string.key_mismatch) else null) }
             }
         }.start()
+    }
+
+    /** 码云接口把文件内容再包了一层 Base64。先取出里面的密文。 */
+    private fun cipherText(body: String): String {
+        val trimmed = body.trim()
+        if (!trimmed.startsWith("{")) return trimmed
+        return try {
+            val content = JSONObject(trimmed).optString("content", "")
+            if (content.isBlank()) trimmed
+            else String(Base64.decode(content, Base64.DEFAULT), Charsets.UTF_8).trim()
+        } catch (_: Exception) {
+            trimmed
+        }
     }
 
     /** go.txt 是 AES 密文：前 16 字节是向量，后面是地址。密钥用 SHA-256 变成 32 字节。 */

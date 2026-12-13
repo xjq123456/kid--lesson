@@ -94,9 +94,11 @@ async function publish(url) {
   const api = "https://gitee.com/api/v5/repos/" + cfg.owner + "/" + cfg.repo + "/contents/go.txt";
   const content = Buffer.from(seal(url, cfg.aesKey)).toString("base64");
   const found = await request("GET", api + "?access_token=" + encodeURIComponent(cfg.token) + "&ref=" + encodeURIComponent(cfg.branch));
+  let existing = null;
+  try { existing = JSON.parse(found.text); } catch (e) {}
+  const sha = existing && existing.sha;
   let res;
-  if (found.status === 200) {
-    const sha = JSON.parse(found.text).sha;
+  if (found.status === 200 && sha) {
     res = await request("PUT", api, {
       access_token: cfg.token,
       content,
@@ -112,7 +114,11 @@ async function publish(url) {
       branch: cfg.branch,
     });
   }
-  if (res.status >= 300) throw new Error("码云写入失败 " + res.status);
+  if (res.status >= 300) {
+    let msg = "";
+    try { msg = JSON.stringify(JSON.parse(res.text).message || JSON.parse(res.text).error || "").slice(0, 160); } catch (e) {}
+    throw new Error("码云写入失败 " + res.status + " " + msg);
+  }
 }
 
 async function tick() {

@@ -8,5 +8,5 @@
     <string name="url_hint">确认进不去，再改这里的地址</string>
     <string name="key_mismatch">密钥对不上，地址解不开。请改成和服务端一样的密钥。</string>
     <!-- 平板每次打开先读这个公网文件，里面是当前的穿透地址。 -->
-    <string name="default_url">https://raw.githubusercontent.com/xjq123456/kid--lesson/main/go.txt</string>
+    <string name="default_url">https://gitee.com/api/v5/repos/git.oscchina.nn/kid-lesson-go/contents/go.txt?ref=master</string>
 </resources>
