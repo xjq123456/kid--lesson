@@ -38,17 +38,30 @@ h2{font-size:18px;margin:24px 0 10px}
 </form>
 <h2>已添加</h2>
 <ul class="list" id="list"></ul>
+<h2>提问接口</h2>
+<form class="form" id="aiForm">
+  <p class="hint" id="aiNow"></p>
+  <label>接口地址（填到 /v1，不要带后面的路径）</label>
+  <input id="aiUrl" placeholder="https://api.openai.com/v1">
+  <label>密钥</label>
+  <input id="aiKey" type="password" placeholder="留空表示不修改已保存的密钥">
+  <label>对话模型</label>
+  <input id="aiChat" placeholder="gpt-4o-mini">
+  <label>语音转文字模型</label>
+  <input id="aiSpeech" placeholder="whisper-1">
+  <button type="submit">保存接口</button>
+</form>
 <h2>文件密码</h2>
 <form class="form" id="diskForm">
-  <p class="hint">只共享门户旁边的 share 文件夹。当前密码：<b id="diskNow"></b></p>
-  <label>改成新密码</label>
+  <p class="hint">只共享门户旁边的 share 文件夹。这里只用来设置新密码，不会显示现在的密码。</p>
+  <label>新密码</label>
   <input id="diskPass" placeholder="至少 4 位">
   <button type="submit">保存密码</button>
 </form>
 <h2>平板安装包</h2>
 <form class="form" id="apkForm">
   <p id="apkNow" class="hint"></p>
-  <label>版本号（必须比平板里已装的大，当前壳是 4）</label>
+  <label>版本号（必须比平板里已装的大，当前壳是 5）</label>
   <input id="apkCode" inputmode="numeric" placeholder="3">
   <label>版本名</label>
   <input id="apkName" placeholder="1.2">
@@ -104,12 +117,29 @@ document.getElementById('apkForm').onsubmit=e=>{
     .then(()=>{ document.getElementById('apkFile').value=''; loadApp(); });
 };
 loadApp();
-fetch('/api/disk/password').then(r=>r.json()).then(data=>{ document.getElementById('diskNow').textContent = data.password || ''; });
 document.getElementById('diskForm').onsubmit=e=>{
   e.preventDefault();
   const password=document.getElementById('diskPass').value.trim();
   if(password.length<4) return;
   fetch('/api/disk/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})}).then(()=>{ document.getElementById('diskPass').value=''; location.reload(); });
+};
+fetch('/api/ai').then(r=>r.json()).then(ai=>{
+  document.getElementById('aiUrl').value = ai.baseUrl || '';
+  document.getElementById('aiChat').value = ai.chatModel || '';
+  document.getElementById('aiSpeech').value = ai.speechModel || '';
+  document.getElementById('aiNow').textContent = ai.hasKey ? '密钥已保存。地址或模型可以改，密钥留空则保持原样。' : '还没有密钥。';
+});
+document.getElementById('aiForm').onsubmit=e=>{
+  e.preventDefault();
+  fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    baseUrl:document.getElementById('aiUrl').value,
+    apiKey:document.getElementById('aiKey').value,
+    chatModel:document.getElementById('aiChat').value,
+    speechModel:document.getElementById('aiSpeech').value
+  })}).then(r=>r.json()).then(data=>{
+    document.getElementById('aiNow').textContent = data.error || '已保存';
+    document.getElementById('aiKey').value = '';
+  });
 };
 </script>
 </body>

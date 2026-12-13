@@ -283,7 +283,9 @@ class TtsBridge(private val activity: AppCompatActivity) {
     }
 
     private fun say(text: String) {
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "portal")
+        val params = android.os.Bundle()
+        params.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC)
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, "portal")
     }
 
     @JavascriptInterface

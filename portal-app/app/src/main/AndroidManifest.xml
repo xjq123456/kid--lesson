@@ -6,6 +6,13 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Android 11 起，不声明这项就找不到系统语音引擎，朗读会一直没有声音。 -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <!-- 允许明文 http：局域网游戏地址是 http，ngrok 是 https，都要能在 WebView 里打开 -->
     <application
         android:allowBackup="true"
