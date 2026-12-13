@@ -38,6 +38,13 @@ h2{font-size:18px;margin:24px 0 10px}
 </form>
 <h2>已添加</h2>
 <ul class="list" id="list"></ul>
+<h2>文件密码</h2>
+<form class="form" id="diskForm">
+  <p class="hint">只共享门户旁边的 share 文件夹。当前密码：<b id="diskNow"></b></p>
+  <label>改成新密码</label>
+  <input id="diskPass" placeholder="至少 4 位">
+  <button type="submit">保存密码</button>
+</form>
 <h2>平板安装包</h2>
 <form class="form" id="apkForm">
   <p id="apkNow" class="hint"></p>
@@ -97,6 +104,13 @@ document.getElementById('apkForm').onsubmit=e=>{
     .then(()=>{ document.getElementById('apkFile').value=''; loadApp(); });
 };
 loadApp();
+fetch('/api/disk/password').then(r=>r.json()).then(data=>{ document.getElementById('diskNow').textContent = data.password || ''; });
+document.getElementById('diskForm').onsubmit=e=>{
+  e.preventDefault();
+  const password=document.getElementById('diskPass').value.trim();
+  if(password.length<4) return;
+  fetch('/api/disk/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})}).then(()=>{ document.getElementById('diskPass').value=''; location.reload(); });
+};
 </script>
 </body>
 </html>

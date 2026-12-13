@@ -1,5 +1,6 @@
 node_modules
 portal/apk/*.apk
+portal/disk-auth.json
 dist
 .DS_Store
 .env

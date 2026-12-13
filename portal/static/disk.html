@@ -16,38 +16,53 @@ button{font:inherit;border:0;background:#2563eb;color:#fff;border-radius:10px;pa
 </head>
 <body>
 <a href="/">← 回门户</a>
-<h1>电脑上的文件</h1>
+<h1>共享文件夹</h1>
+<form id="lock">
+  <input id="key" type="password" placeholder="输入文件密码" style="padding:12px;border:1px solid #e2e8f0;border-radius:10px;font-size:16px">
+  <button type="submit">进入</button>
+</form>
 <div class="path" id="path"></div>
 <ul id="list"></ul>
 <script>
 const params = new URLSearchParams(location.search);
 const here = params.get("p") || "";
-function openDir(p){ location.search = "?p=" + encodeURIComponent(p); }
-fetch("/api/disk?p=" + encodeURIComponent(here)).then(r=>r.json()).then(data=>{
-  if(data.error){ document.getElementById("path").textContent = data.error; return; }
-  document.getElementById("path").textContent = data.path;
-  const ul = document.getElementById("list");
-  if(data.parent !== null){
-    const li = document.createElement("li");
-    li.innerHTML = "<b>返回上一层</b>";
-    li.onclick = () => openDir(data.parent);
-    ul.appendChild(li);
-  }
-  data.entries.forEach(item=>{
-    const li = document.createElement("li");
-    const name = document.createElement("b");
-    name.textContent = (item.dir ? "📁 " : "📄 ") + item.name;
-    li.appendChild(name);
-    if(item.dir) li.onclick = () => openDir(item.path);
-    else {
-      const a = document.createElement("a");
-      a.href = "/api/disk/file?p=" + encodeURIComponent(item.path);
-      a.textContent = "打开";
-      li.appendChild(a);
+const box = document.getElementById("lock");
+const input = document.getElementById("key");
+input.value = sessionStorage.getItem("diskKey") || "";
+function openDir(p){ location.href = "/disk?p=" + encodeURIComponent(p); }
+function load(){
+  fetch("/api/disk?p=" + encodeURIComponent(here), { headers: { "x-disk-key": input.value } }).then(async (r) => {
+    const data = await r.json();
+    if (r.status === 401) { box.hidden = false; document.getElementById("path").textContent = "密码不对"; return; }
+    sessionStorage.setItem("diskKey", input.value);
+    box.hidden = true;
+    document.getElementById("path").textContent = data.path || "";
+    const ul = document.getElementById("list");
+    ul.replaceChildren();
+    if (data.parent !== null && data.parent !== undefined && here) {
+      const li = document.createElement("li");
+      li.innerHTML = "<b>返回上一层</b>";
+      li.onclick = () => openDir(data.parent);
+      ul.appendChild(li);
     }
-    ul.appendChild(li);
+    (data.entries || []).forEach((item) => {
+      const li = document.createElement("li");
+      const name = document.createElement("b");
+      name.textContent = (item.dir ? "📁 " : "📄 ") + item.name;
+      li.appendChild(name);
+      if (item.dir) li.onclick = () => openDir(item.path);
+      else {
+        const a = document.createElement("a");
+        a.href = "/api/disk/file?p=" + encodeURIComponent(item.path) + "&key=" + encodeURIComponent(input.value);
+        a.textContent = "打开";
+        li.appendChild(a);
+      }
+      ul.appendChild(li);
+    });
   });
-});
+}
+box.onsubmit = (e) => { e.preventDefault(); load(); };
+if (input.value) load();
 </script>
 </body>
 </html>

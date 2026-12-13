@@ -5,6 +5,7 @@
  * 资源存成 portal.db.json（嵌入式文件库）。视频放 files/，静态游戏放 games/。
  * 平板打开 http://局域网IP:8090/ 看到卡片，点开就玩/看。
  */
+const crypto = require("crypto");
 const http = require("http");
 const os = require("os");
 const fs = require("fs");
@@ -16,6 +17,8 @@ const DB_FILE = path.join(ROOT, "portal.db.json");
 const APK_DIR = path.join(ROOT, "apk");
 const APK_FILE = path.join(APK_DIR, "portal.apk");
 const APK_META = path.join(APK_DIR, "version.json");
+const SHARE_DIR = path.resolve(process.env.PORTAL_SHARE || path.join(ROOT, "share"));
+const DISK_AUTH = path.join(ROOT, "disk-auth.json");
 
 function lanIP() {
   let best = "127.0.0.1";
@@ -159,7 +162,20 @@ const server = http.createServer((req, res) => {
     }
     return send(res, 404, "Not Found");
   }
+  if (p === "/api/disk/password" && req.method === "POST") {
+    return readBody(req).then((buf) => {
+      let next = "";
+      try { next = String(JSON.parse(buf.toString() || "{}").password || ""); } catch (e) {}
+      if (next.trim().length < 4) return sendJSON(res, 400, { error: "密码至少 4 位" });
+      saveDiskPassword(next.trim());
+      return sendJSON(res, 200, { ok: true });
+    });
+  }
+  if (p === "/api/disk/password" && req.method === "GET") {
+    return sendJSON(res, 200, { password: diskPassword() });
+  }
   if (p === "/api/disk") {
+    if (!diskAllowed(req, u)) return sendJSON(res, 401, { error: "需要密码" });
     const rel = u.searchParams.get("p") || "";
     const full = safeShare(rel);
     if (!full || !fs.existsSync(full) || !fs.statSync(full).isDirectory()) return sendJSON(res, 404, { error: "没有这个文件夹" });
@@ -174,9 +190,10 @@ const server = http.createServer((req, res) => {
         size: item.isFile() ? fs.statSync(path.join(full, item.name)).size : 0,
       }))
       .sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name, "zh"));
-    return sendJSON(res, 200, { path: full, parent, entries });
+    return sendJSON(res, 200, { path: path.relative(root, full) || "共享文件夹", parent, entries });
   }
   if (p === "/api/disk/file") {
+    if (!diskAllowed(req, u)) return send(res, 401, "需要密码");
     const full = safeShare(u.searchParams.get("p") || "");
     if (!full || !fs.existsSync(full) || !fs.statSync(full).isFile()) return send(res, 404, "Not Found");
     res.writeHead(200, {
@@ -205,7 +222,23 @@ const server = http.createServer((req, res) => {
 const ASK_SYSTEM = "你在跟一个刚上一年级的中国孩子说话。孩子问什么都可以，包括很难的问题。用短句和口语回答，先说一句结论，不用成语、文言和专业术语。难的事情换成熟悉的例子来讲。一次最多四句。如果孩子一次说了很长、有好几句，先请他用一句短话再说一遍，然后再回答。";
 
 function shareRoot() {
-  return path.resolve(process.env.PORTAL_SHARE || os.homedir());
+  fs.mkdirSync(SHARE_DIR, { recursive: true });
+  return SHARE_DIR;
+}
+function diskPassword() {
+  try { return JSON.parse(fs.readFileSync(DISK_AUTH, "utf8")).password; }
+  catch (e) {
+    const password = crypto.randomBytes(3).toString("hex");
+    saveDiskPassword(password);
+    return password;
+  }
+}
+function saveDiskPassword(password) {
+  fs.writeFileSync(DISK_AUTH, JSON.stringify({ password }, null, 2));
+}
+function diskAllowed(req, u) {
+  const given = req.headers["x-disk-key"] || u.searchParams.get("key") || "";
+  return given === diskPassword();
 }
 function safeShare(rel) {
   const root = shareRoot();
@@ -282,4 +315,6 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log(`平板打开  http://${ip}:${PORT}/`);
   console.log(`管理页    http://${ip}:${PORT}/admin`);
   console.log("视频放 files/，静态游戏放 games/，资源在 /admin 添加。");
+  console.log("共享文件夹 " + shareRoot());
+  console.log("文件密码   " + diskPassword());
 });
