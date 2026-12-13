@@ -3,50 +3,86 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+try {
+  if (navigator.mediaDevices) {
+    navigator.mediaDevices.getUserMedia = function () {
+      return Promise.reject(new Error("skip"));
+    };
+  }
+} catch (e) {}
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>写字</title>
 <style>
-:root { --ink:#1e3a8a; --paper:#f8fafc; }
+:root { --ink:#3b2f2f; --berry:#e85d4c; --leaf:#3d9a78; --sun:#f4b942; --sky:#7eb6d9; }
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
-html,body { margin:0; height:100%; font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif; color:var(--ink); background:linear-gradient(180deg,#fff7ed,#e0f2fe); }
+html,body { margin:0; height:100%; font-family:"PingFang SC","Hiragino Sans GB","Yuanti SC",sans-serif; color:var(--ink); background:radial-gradient(900px 420px at 0% 0%,#ffe8c2,transparent 50%),linear-gradient(165deg,#fff6ea,#e7f6ef 70%,#d7eef8); }
 button { font:inherit; border:0; background:#fff; color:inherit; }
-#app { height:100dvh; display:grid; grid-template-rows:auto 1fr auto auto; gap:8px; padding:10px; }
-header { display:flex; align-items:baseline; gap:12px; }
-header .ch { font-size:42px; font-weight:800; }
-header .py { font-size:28px; color:#f97316; font-weight:800; }
-header .mean { font-size:18px; color:#475569; }
-#stage { display:grid; grid-template-columns:1.2fr .8fr; gap:10px; min-height:0; }
-.box { background:#fff; border-radius:20px; box-shadow:0 10px 24px rgba(30,58,138,.08); padding:10px; min-height:0; overflow:auto; }
+#app { height:100dvh; display:grid; grid-template-rows:auto auto 1fr auto; gap:8px; padding:12px 12px 18px; }
+.top { display:flex; align-items:center; gap:10px; }
+.meter { flex:1; height:18px; border-radius:999px; background:rgba(255,255,255,.7); overflow:hidden; box-shadow:inset 0 0 0 2px rgba(232,93,76,.25); }
+.meter i { display:block; height:100%; width:0; border-radius:inherit; background:linear-gradient(90deg,#f4b942,#e85d4c); transition:width .4s ease; }
+.clock { min-width:74px; text-align:center; font-weight:800; font-size:22px; color:#fff; background:var(--berry); border-radius:999px; padding:6px 12px; }
+.clock.rush { background:#c2410c; animation:pulse .6s ease infinite; }
+@keyframes pulse { 50% { transform:scale(1.06); } }
+.hero { display:flex; align-items:flex-end; gap:12px; }
+.hero .ch { font-size:64px; font-weight:800; line-height:1; }
+.hero .py { font-size:28px; font-weight:800; color:var(--berry); }
+.hero .mean { font-size:16px; color:#7c6a5a; }
+.stars { margin-left:auto; font-size:22px; }
+#stage { display:grid; grid-template-columns:1.15fr .85fr; gap:10px; min-height:0; }
+.box { background:rgba(255,255,255,.86); border-radius:24px; box-shadow:0 12px 0 rgba(244,185,66,.35); padding:10px; min-height:0; overflow:auto; }
 svg { width:100%; height:100%; touch-action:none; }
 .order { display:flex; flex-direction:column; gap:6px; font-weight:700; }
-.order div { padding:8px 10px; border-radius:12px; background:#f8fafc; }
-#spell { font-size:32px; font-weight:800; letter-spacing:2px; min-height:44px; }
-#spell.bad { color:#ef4444; }
+.stroke-row { display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:16px; background:#fff7ea; }
+.stroke-row svg { width:52px; height:52px; flex:none; background:#fff; border-radius:12px; }
+#spell { font-size:28px; font-weight:800; letter-spacing:1px; min-height:40px; }
+#spell.bad { color:var(--berry); }
 .keys { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
 .keys .row { display:flex; gap:6px; justify-content:center; }
-.keys button, .tones button, .go { min-width:52px; height:58px; border-radius:12px; box-shadow:0 4px 0 #e2e8f0; font-weight:800; font-size:26px; }
-.keys .row button { flex:1; max-width:78px; }
+.keys button, .tones button, .go { min-width:48px; height:54px; border-radius:14px; box-shadow:0 4px 0 #f0d7b0; font-weight:800; font-size:22px; background:#fff; }
+.keys .row button { flex:1; max-width:74px; }
 .tones { display:flex; gap:8px; margin-top:8px; }
 .tones button { flex:1; }
-.tones button.on, .go { background:#2563eb; color:#fff; }
-#mic { position:fixed; right:18px; bottom:22px; width:76px; height:76px; border-radius:50%; background:#2563eb; color:#fff; font-size:36px; z-index:20; box-shadow:0 12px 28px rgba(37,99,235,.35); }
-#mic.on { background:#ef4444; }
-.stroke-row { display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:12px; background:#f8fafc; }
-.stroke-row svg { width:56px; height:56px; flex:none; background:#fff; border-radius:10px; }
-#ask { display:flex; gap:8px; align-items:center; padding-right:88px; }
-#ask input { flex:1; height:44px; border-radius:12px; border:1px solid #e2e8f0; padding:0 12px; font-size:18px; }
-#answer { font-size:18px; line-height:1.5; padding:0 4px; min-height:28px; }
+.go { background:var(--leaf); color:#fff; box-shadow:0 4px 0 #267a5c; padding:0 16px; }
+#mic { position:fixed; right:16px; bottom:18px; width:74px; height:74px; border-radius:50%; background:var(--berry); color:#fff; font-size:32px; z-index:30; box-shadow:0 10px 0 #c2412d; touch-action:none; }
+#mic.on { background:#7c2d12; }
+#veil { position:fixed; inset:0; z-index:25; background:rgba(80,50,30,.28); backdrop-filter:blur(10px); display:flex; align-items:flex-end; justify-content:center; padding:16px 16px 100px; }
+.glass { width:min(560px,100%); background:rgba(255,250,244,.82); border:1px solid rgba(255,255,255,.7); border-radius:28px; padding:16px; box-shadow:0 20px 50px rgba(80,40,20,.18); }
+.glass-bar { display:flex; align-items:center; gap:8px; }
+.glass .row { display:flex; gap:8px; margin-top:10px; }
+.glass input { flex:1; height:48px; border-radius:14px; border:0; padding:0 12px; font-size:18px; }
+#answer { font-size:20px; line-height:1.5; min-height:48px; }
+#closeAsk { background:transparent; font-weight:800; color:#7c6a5a; }
+#replay { margin-left:auto; height:48px; padding:0 16px; border-radius:14px; background:var(--sun); color:#3b2f2f; font-weight:800; box-shadow:0 4px 0 #d39b2e; }
+#waiting { margin-top:8px; }
+.wait-track { height:16px; border-radius:999px; background:#ffe8c2; overflow:hidden; }
+.wait-track i { display:block; height:100%; width:38%; border-radius:inherit; background:linear-gradient(90deg,#f4b942,#e85d4c); animation:wait-slide 1.1s ease-in-out infinite; }
+.wait-words { margin-top:8px; font-weight:800; font-size:20px; }
+.dots b { display:inline-block; width:8px; height:8px; margin-left:5px; border-radius:50%; background:#e85d4c; animation:wait-dot 1s ease-in-out infinite; }
+.dots b:nth-child(2) { animation-delay:.15s; }
+.dots b:nth-child(3) { animation-delay:.3s; }
+@keyframes wait-slide { 0% { transform:translateX(-120%); } 100% { transform:translateX(300%); } }
+@keyframes wait-dot { 0%,80%,100% { transform:translateY(0); } 40% { transform:translateY(-7px); } }
 </style>
 </head>
 <body>
 <div id="app">
-  <header>
+  <div class="top">
+    <div class="meter" aria-label="学习进度"><i id="bar"></i></div>
+    <div class="clock" id="clock">0:45</div>
+    <button class="go" id="examBtn" type="button">考一考</button>
+  </div>
+  <div class="hero">
     <div class="ch" id="ch"></div>
-    <div class="py" id="py"></div>
-    <div class="mean" id="mean"></div>
-    <div style="margin-left:auto;font-weight:700" id="prog"></div>
-  </header>
+    <div>
+      <div class="py" id="py"></div>
+      <div class="mean" id="mean"></div>
+    </div>
+    <div class="stars" id="stars"></div>
+  </div>
   <div id="stage">
     <div class="box" id="pad"></div>
     <div class="box order" id="order"></div>
@@ -55,22 +91,89 @@ svg { width:100%; height:100%; touch-action:none; }
     <div id="spell"></div>
     <div class="keys" id="keys"></div>
     <div class="tones" id="tones"></div>
-  </div>
-  <div>
-    <div id="answer"></div>
-    <div id="ask">
-      <input id="q" placeholder="想问什么，说一句短话">
-      <button class="go" id="send" type="button">提问</button>
-      <button class="go" id="next" type="button">下一字</button>
-    </div>
-    <button id="mic" type="button" aria-label="说话">🎤</button>
+    <button class="go" id="next" type="button" style="margin-top:8px;width:100%">下一字</button>
   </div>
 </div>
+<div id="veil" hidden>
+  <div class="glass">
+    <div class="glass-bar">
+      <button id="closeAsk" type="button">关闭</button>
+      <button id="replay" type="button" hidden>再听一遍</button>
+    </div>
+    <div id="waiting" hidden>
+      <div class="wait-track"><i></i></div>
+      <div class="wait-words">发出去了，正在想<span class="dots"><b></b><b></b><b></b></span></div>
+    </div>
+    <div id="answer"></div>
+    <div class="row">
+      <input id="q" lang="zh-CN" inputmode="text" enterkeyhint="send" autocomplete="off" placeholder="点键盘上的话筒说话">
+      <button class="go" id="send" type="button">提问</button>
+    </div>
+  </div>
+</div>
+<button id="mic" type="button" aria-label="说话">🎤</button>
 <script>
 const TONES = ["一声","二声","三声","四声","轻声"];
 const GROUP_COLORS = ["#2563eb","#10b981","#f97316","#8b5cf6","#ec4899","#0891b2"];
 const $ = (id) => document.getElementById(id);
 let pack, strokes, index = 0, typed = "", tone = 0, painted = new Set(), passed = false, recording = null;
+let left = 45, clockTimer = 0, examMode = false, examLeft = [];
+const done = new Set(JSON.parse(localStorage.getItem("write-done") || "[]"));
+let stars = Number(localStorage.getItem("write-stars") || "0");
+let audioCtx = null;
+function beep(freq, dur, type, volume, delay) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  if (!audioCtx) audioCtx = new Ctx();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  const start = audioCtx.currentTime + (delay || 0);
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type || "sine";
+  osc.frequency.setValueAtTime(freq, start);
+  gain.gain.setValueAtTime(volume || 0.05, start);
+  gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(start); osc.stop(start + dur + 0.02);
+}
+function saveGrow() {
+  localStorage.setItem("write-done", JSON.stringify([...done]));
+  localStorage.setItem("write-stars", String(stars));
+}
+function paintBar() {
+  const n = pack ? pack.lessons.length : 1;
+  const item = pack ? lesson() : null;
+  const data = item ? (strokes[item.char] || []) : [];
+  const partial = !item || done.has(item.char) || !data.length ? 0 : painted.size / data.length;
+  $("bar").style.width = Math.round(Math.min(1, (done.size + partial) / n) * 100) + "%";
+  const shown = Math.min(stars, 5);
+  $("stars").textContent = "★".repeat(shown) + (stars > shown ? " " + stars : "");
+}
+function encourage() {
+  const n = pack ? pack.lessons.length : 1;
+  const p = done.size / n;
+  const notes = p < 0.34 ? [392, 523] : p < 0.67 ? [523, 659, 784] : [659, 880, 1046, 1318];
+  notes.forEach((f, i) => beep(f, 0.14, "triangle", 0.06, i * 0.12));
+}
+function startClock() {
+  clearInterval(clockTimer);
+  left = examMode ? 20 : 45;
+  showClock();
+  clockTimer = setInterval(() => {
+    left -= 1;
+    showClock();
+    if (left === 8) beep(880, 0.06, "square", 0.03, 0);
+    if (left <= 0) {
+      clearInterval(clockTimer);
+      if (!passed) encourage();
+    }
+  }, 1000);
+}
+function showClock() {
+  const s = Math.max(0, left);
+  $("clock").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  $("clock").classList.toggle("rush", s <= 8);
+}
 
 function speak(text) {
   const line = String(text || "");
@@ -100,9 +203,8 @@ function render() {
   const item = lesson();
   const data = strokes[item.char] || [];
   $("ch").textContent = item.char;
-  $("py").textContent = item.pinyin;
+  $("py").textContent = examMode ? "想一想拼音" : item.pinyin;
   $("mean").textContent = item.meaning + " · " + item.words.join("、");
-  $("prog").textContent = (index + 1) + " / " + pack.lessons.length;
   typed = ""; tone = 0; painted = new Set(); passed = false;
   $("spell").textContent = "";
   $("spell").classList.remove("bad");
@@ -122,7 +224,9 @@ function render() {
   });
   draw(item, data, groups);
   refreshSpell();
-  speak(item.char + "，" + item.pinyin + "。" + item.words.join("，"));
+  paintBar();
+  startClock();
+  if (!examMode) speak(item.char + "，" + item.pinyin + "。" + item.words.join("，"));
 }
 
 function strokePicture(stroke) {
@@ -148,8 +252,8 @@ function draw(item, data, groups) {
   data.forEach((s, i) => {
     const ink = document.createElementNS("http://www.w3.org/2000/svg", "path");
     ink.setAttribute("d", s.d);
-    ink.setAttribute("fill", "#e5e7eb");
-    ink.setAttribute("stroke", "#cbd5e1");
+    ink.setAttribute("fill", "#f3e6d4");
+    ink.setAttribute("stroke", "#c4a484");
     ink.setAttribute("stroke-width", "6");
     ink.dataset.i = String(i);
     const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -173,6 +277,7 @@ function draw(item, data, groups) {
 
 function colorStroke(i, ink, groups) {
   painted.add(i);
+  paintBar();
   const g = groups.find((group) => group.ids.includes(i));
   const done = g && g.ids.every((id) => painted.has(id));
   if (done) {
@@ -195,7 +300,16 @@ function refreshSpell() {
   $("spell").textContent = (typed || "打拼音") + (ready ? " · " + (toneName || "选声调") : "");
   const now = ready && tone === item.tone;
   $("spell").classList.toggle("bad", typed.length > 1 && !body.startsWith(typed.toLowerCase()) && !ready);
-  if (now && !passed) speak("对了，" + item.words.join("，"));
+  if (now && !passed) {
+    speak("对了，" + item.words.join("，"));
+    if (!done.has(item.char)) {
+      done.add(item.char);
+      stars += 1;
+      saveGrow();
+      paintBar();
+    }
+    encourage();
+  }
   passed = now;
 }
 
@@ -229,26 +343,63 @@ function buildKeys() {
   });
 }
 
+let askGen = 0;
+let turns = [];
+try { turns = JSON.parse(localStorage.getItem("write-chat") || "[]"); } catch (e) { turns = []; }
+if (!Array.isArray(turns)) turns = [];
+turns = turns.filter((t) => t && t.q && t.a).slice(-6);
+let lastSpoken = turns.length ? turns[turns.length - 1].a : "";
+function showReplay(text) {
+  lastSpoken = text || "";
+  $("replay").hidden = !lastSpoken;
+}
+function setWaiting(on) {
+  $("waiting").hidden = !on;
+  $("send").textContent = on ? "在想" : "提问";
+  if (on) $("replay").hidden = true;
+}
+function saveTurns() {
+  localStorage.setItem("write-chat", JSON.stringify(turns.slice(-6)));
+}
 async function ask(question) {
+  const q = String(question || "").trim();
+  if (!q) return;
+  const gen = ++askGen;
+  const history = turns.slice(-6).flatMap((t) => [
+    { role: "user", content: t.q },
+    { role: "assistant", content: t.a }
+  ]);
   const answer = $("answer");
   answer.textContent = "";
+  setWaiting(true);
   speak("");
-  const res = await fetch("/api/ask", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question })
-  });
+  let res;
+  try {
+    res = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: q, history })
+    });
+  } catch (e) {
+    if (gen !== askGen) return;
+    setWaiting(false);
+    answer.textContent = "现在问不了";
+    return;
+  }
+  if (gen !== askGen) return;
   if (!res.ok || !res.body) {
+    setWaiting(false);
     const err = await res.json().catch(() => ({}));
     answer.textContent = err.error || "现在问不了";
     return;
   }
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
-  let buf = "", spoken = "";
+  let buf = "";
+  let started = false;
   while (true) {
     const step = await reader.read();
-    if (step.done) break;
+    if (step.done || gen !== askGen) break;
     buf += decoder.decode(step.value, { stream: true });
     const lines = buf.split("\n");
     buf = lines.pop();
@@ -259,77 +410,165 @@ async function ask(question) {
       try {
         const json = JSON.parse(payload);
         const bit = json.choices && json.choices[0] && json.choices[0].delta && json.choices[0].delta.content;
-        if (bit) answer.textContent += bit;
+        if (bit) {
+          if (!started) { started = true; setWaiting(false); }
+          answer.textContent += bit;
+        }
       } catch (e) {}
     });
-    const text = answer.textContent;
-    const cut = Math.max(text.lastIndexOf("。"), text.lastIndexOf("！"), text.lastIndexOf("？"));
-    if (cut >= spoken.length) {
-      speak(text.slice(spoken.length, cut + 1));
-      spoken = text.slice(0, cut + 1);
-    }
   }
-  if (answer.textContent.slice(spoken.length)) speak(answer.textContent.slice(spoken.length));
+  if (gen !== askGen) return;
+  setWaiting(false);
+  const spoken = answer.textContent.trim();
+  if (spoken) {
+    turns.push({ q, a: spoken });
+    turns = turns.slice(-6);
+    saveTurns();
+  }
+  showReplay(spoken);
+  speak(spoken);
 }
 
 function markMic(on) {
   $("mic").classList.toggle("on", on);
   $("mic").textContent = on ? "■" : "🎤";
 }
-async function sendAudio(blob, type) {
-  const res = await fetch("/api/ask-audio", { method: "POST", headers: { "Content-Type": type }, body: blob });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) { $("answer").textContent = data.error || "没有听清"; return; }
-  $("q").value = data.text || "";
-  if (data.text) ask(data.text);
+function recognize(bytes) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (fn, value) => { if (settled) return; settled = true; clearTimeout(timer); fn(value); };
+    const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/asr");
+    const timer = setTimeout(() => { ws.close(); finish(reject, new Error("识别太久了")); }, 20000);
+    ws.binaryType = "arraybuffer";
+    ws.onopen = () => ws.send(bytes);
+    ws.onmessage = (ev) => {
+      let data = {};
+      try { data = JSON.parse(ev.data); } catch (e) {}
+      ws.close();
+      if (data.error) finish(reject, new Error(data.error));
+      else finish(resolve, data.text || "");
+    };
+    ws.onerror = () => finish(reject, new Error("语音通道没有连上"));
+    ws.onclose = () => finish(reject, new Error("语音通道断了"));
+  });
 }
-async function listen() {
-  if (window.AndroidRec) {
-    if (recording) {
-      const b64 = AndroidRec.stop();
-      recording = null;
-      markMic(false);
-      if (!b64) { $("answer").textContent = "没有录到声音。也可以在下面打一句短话。"; return; }
-      const raw = atob(b64);
-      const bytes = new Uint8Array(raw.length);
-      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-      await sendAudio(new Blob([bytes], { type: "audio/mp4" }), "audio/mp4");
+let holding = false;
+let armTimer = 0;
+function nativeRec() {
+  try { return window.AndroidRec && AndroidRec.start ? window.AndroidRec : null; }
+  catch (e) { return null; }
+}
+function beginListen() {
+  if (recording || holding) return;
+  holding = true;
+  $("veil").hidden = false;
+  clearTimeout(armTimer);
+  armTimer = setTimeout(() => {
+    if (!holding || recording) return;
+    const rec = nativeRec();
+    if (!rec) {
+      holding = false;
+      $("answer").textContent = "按住说话要等带系统录音的安装包。现在可以在下面打一句短话。";
       return;
     }
-    if (!AndroidRec.start()) {
+    let started = false;
+    try { started = !!rec.start(); } catch (e) { started = false; }
+    if (!holding) {
+      try { rec.stop(); } catch (e) {}
+      return;
+    }
+    if (!started) {
+      holding = false;
       $("answer").textContent = "麦克风没有开始。请到系统设置里允许本应用使用麦克风，也可以在下面打一句短话。";
       return;
     }
-    recording = true;
+    recording = { stop: finishNative };
     markMic(true);
-    return;
-  }
-  if (recording) {
-    recording.stop();
-    return;
-  }
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  const rec = new MediaRecorder(stream);
-  const bits = [];
-  rec.ondataavailable = (e) => bits.push(e.data);
-  rec.onstop = async () => {
-    stream.getTracks().forEach((t) => t.stop());
-    recording = null;
-    markMic(false);
-    await sendAudio(new Blob(bits, { type: rec.mimeType || "audio/webm" }), rec.mimeType || "audio/webm");
-  };
-  recording = rec;
-  markMic(true);
-  rec.start();
+  }, 280);
+}
+function finishNative() {
+  const b64 = AndroidRec.stop();
+  recording = null;
+  holding = false;
+  markMic(false);
+  if (!b64) { $("answer").textContent = "没有录到声音。也可以在下面打一句短话。"; return; }
+  const raw = atob(b64);
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  $("answer").textContent = "正在听你说的话";
+  recognize(bytes.buffer).then((text) => {
+    if (!text) { $("answer").textContent = "没有听清。也可以在下面打一句短话。"; return; }
+    $("q").value = text;
+    ask(text);
+  }).catch((e) => { $("answer").textContent = e.message || "没有听清"; });
+}
+function endListen() {
+  holding = false;
+  clearTimeout(armTimer);
+  if (recording && recording.stop) recording.stop();
 }
 
 $("send").onclick = () => { const q = $("q").value.trim(); if (q) ask(q); };
-$("mic").onclick = () => listen().catch(() => { $("answer").textContent = "先允许这个应用使用麦克风。你也可以在下面打一句短话来问。"; });
+const question = $("q");
+let typedBefore = "";
+let voiceTimer = 0;
+question.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  const text = question.value.trim();
+  if (text) ask(text);
+});
+question.addEventListener("input", () => {
+  const now = question.value.trim();
+  const burst = now.length - typedBefore.length >= 2;
+  typedBefore = now;
+  if (!burst) return;
+  clearTimeout(voiceTimer);
+  voiceTimer = setTimeout(() => {
+    const text = question.value.trim();
+    if (text) ask(text);
+  }, 600);
+});
+function openKeyboard() {
+  $("veil").hidden = false;
+  question.focus();
+  try { if (window.AndroidIME) AndroidIME.show(); } catch (e) {}
+  if (!lastSpoken) $("answer").textContent = "键盘出来后，点键盘上的话筒，说一句短话。";
+}
+const mic = $("mic");
+mic.oncontextmenu = (e) => e.preventDefault();
+mic.addEventListener("click", (e) => { e.preventDefault(); openKeyboard(); });
+function nextExam() {
+  if (!examLeft.length) {
+    examMode = false;
+    stars += 3;
+    saveGrow();
+    paintBar();
+    encourage();
+    speak("考试完成，星星变多了");
+    $("examBtn").textContent = "考一考";
+    render();
+    return;
+  }
+  index = examLeft.pop();
+  render();
+}
+$("examBtn").onclick = () => {
+  if (examMode) { examMode = false; $("examBtn").textContent = "考一考"; render(); return; }
+  examMode = true;
+  examLeft = pack.lessons.map((_, i) => i).sort(() => Math.random() - 0.5);
+  $("examBtn").textContent = "结束考试";
+  nextExam();
+};
 $("next").onclick = () => {
-  if (!passed) { $("spell").classList.add("bad"); return; }
+  if (examMode) { if (passed) nextExam(); else $("spell").classList.add("bad"); return; }
+  if (!passed) { $("spell").classList.add("bad"); encourage(); return; }
   index = (index + 1) % pack.lessons.length;
   render();
 };
+$("closeAsk").onclick = () => { $("veil").hidden = true; askGen += 1; speak(""); };
+$("replay").onclick = () => { if (lastSpoken) speak(lastSpoken); };
+showReplay(lastSpoken);
 
 Promise.all([
   fetch("lessons.json").then((r) => r.json()),

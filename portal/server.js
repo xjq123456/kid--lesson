@@ -6,6 +6,7 @@
  * 平板打开 http://局域网IP:8090/ 看到卡片，点开就玩/看。
  */
 const crypto = require("crypto");
+const { spawn } = require("child_process");
 const http = require("http");
 const os = require("os");
 const fs = require("fs");
@@ -19,6 +20,7 @@ const APK_FILE = path.join(APK_DIR, "portal.apk");
 const APK_META = path.join(APK_DIR, "version.json");
 const SHARE_DIR = path.resolve(process.env.PORTAL_SHARE || path.join(ROOT, "share"));
 const DISK_AUTH = path.join(ROOT, "disk-auth.json");
+const AI_FILE = path.join(ROOT, "ai.json");
 
 function lanIP() {
   let best = "127.0.0.1";
@@ -50,6 +52,12 @@ function saveApp(meta) {
 }
 
 function send(res, code, body, type) {
+  if (code === 404 && body === "Not Found") {
+    const html = "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>回到写字</title></head><body style=\"font-family:sans-serif;padding:28px;font-size:22px;background:#fff6ea;color:#3b2f2f\"><p>这一下没有打开新的一页。</p><p><a href=\"/games/write/?v=8\">回到写字</a></p><p><a href=\"/\">回到首页</a></p></body></html>";
+    res.writeHead(404, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(html);
+    return;
+  }
   res.writeHead(code, {"Content-Type": type || "text/plain; charset=utf-8", "Cache-Control": "no-store"});
   res.end(body);
 }
@@ -68,6 +76,7 @@ function staticPath(url) {
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://localhost");
   const p = u.pathname;
+  res.on("finish", () => { if (res.statusCode === 404) console.log("404", req.method, req.url); });
 
   if (p === "/" ) return sendFile(res, path.join(ROOT, "static", "portal.html"));
   if (p === "/admin") return sendFile(res, path.join(ROOT, "static", "admin.html"));
@@ -109,11 +118,38 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (p === "/api/ai" && req.method === "GET") {
+    const ai = loadAI();
+    return sendJSON(res, 200, { baseUrl: ai.baseUrl, chatModel: ai.chatModel, speechModel: ai.speechModel, hasKey: Boolean(ai.apiKey) });
+  }
+  if (p === "/api/ai" && req.method === "POST") {
+    return readBody(req).then((buf) => {
+      let body = {};
+      try { body = JSON.parse(buf.toString() || "{}"); } catch (e) { return sendJSON(res, 400, { error: "bad json" }); }
+      const prev = loadAI();
+      const baseUrl = String(body.baseUrl || "").trim().replace(/\/+$/, "");
+      const apiKey = String(body.apiKey || "").trim() || prev.apiKey;
+      if (!baseUrl || !apiKey) return sendJSON(res, 400, { error: "需要接口地址和密钥" });
+      saveAI({
+        baseUrl,
+        apiKey,
+        chatModel: String(body.chatModel || prev.chatModel || "gpt-4o-mini").trim(),
+        speechModel: String(body.speechModel || prev.speechModel || "whisper-1").trim(),
+      });
+      return sendJSON(res, 200, { ok: true });
+    });
+  }
+
   if (p === "/api/ask" && req.method === "POST") {
     readBody(req).then((buf) => {
       let question = "";
-      try { question = JSON.parse(buf.toString() || "{}").question || ""; } catch (e) {}
-      return askText(res, question);
+      let history = [];
+      try {
+        const body = JSON.parse(buf.toString() || "{}");
+        question = body.question || "";
+        history = Array.isArray(body.history) ? body.history : [];
+      } catch (e) {}
+      return askText(res, question, history);
     }).catch(() => { if (!res.headersSent) sendJSON(res, 400, { error: "bad request" }); });
     return;
   }
@@ -171,9 +207,6 @@ const server = http.createServer((req, res) => {
       return sendJSON(res, 200, { ok: true });
     });
   }
-  if (p === "/api/disk/password" && req.method === "GET") {
-    return sendJSON(res, 200, { password: diskPassword() });
-  }
   if (p === "/api/disk") {
     if (!diskAllowed(req, u)) return sendJSON(res, 401, { error: "需要密码" });
     const rel = u.searchParams.get("p") || "";
@@ -196,10 +229,29 @@ const server = http.createServer((req, res) => {
     if (!diskAllowed(req, u)) return send(res, 401, "需要密码");
     const full = safeShare(u.searchParams.get("p") || "");
     if (!full || !fs.existsSync(full) || !fs.statSync(full).isFile()) return send(res, 404, "Not Found");
+    const stat = fs.statSync(full);
+    const mime = mimeOf(full);
+    const range = req.headers.range;
+    if (range) {
+      const match = /bytes=(\d+)-(\d*)/.exec(range);
+      const start = match ? Number(match[1]) : 0;
+      const end = match && match[2] ? Number(match[2]) : stat.size - 1;
+      res.writeHead(206, {
+        "Content-Type": mime,
+        "Content-Range": "bytes " + start + "-" + end + "/" + stat.size,
+        "Accept-Ranges": "bytes",
+        "Content-Length": end - start + 1,
+      });
+      fs.createReadStream(full, { start, end }).pipe(res);
+      return;
+    }
+    const name = path.basename(full);
+    const download = mime === "application/octet-stream" || mime === "application/vnd.android.package-archive";
     res.writeHead(200, {
-      "Content-Type": "application/octet-stream",
-      "Content-Disposition": "inline; filename=\"" + path.basename(full) + "\"",
-      "Content-Length": fs.statSync(full).size,
+      "Content-Type": mime,
+      "Content-Disposition": (download ? "attachment" : "inline") + "; filename=\"" + name.replace(/"/g, "") + "\"",
+      "Accept-Ranges": "bytes",
+      "Content-Length": stat.size,
     });
     fs.createReadStream(full).pipe(res);
     return;
@@ -219,8 +271,21 @@ const server = http.createServer((req, res) => {
   send(res, 404, "Not Found");
 });
 
-const ASK_SYSTEM = "你在跟一个刚上一年级的中国孩子说话。孩子问什么都可以，包括很难的问题。用短句和口语回答，先说一句结论，不用成语、文言和专业术语。难的事情换成熟悉的例子来讲。一次最多四句。如果孩子一次说了很长、有好几句，先请他用一句短话再说一遍，然后再回答。";
+const ASK_SYSTEM = "你在跟一个刚上一年级的中国孩子说话。孩子问什么都可以，包括很难的问题。用口语把这件事讲清楚，先说结论，再把原因和做法补全，不要只丢一句就停。不用成语、文言和专业术语。难的事情换成熟悉的例子讲完。如果孩子一次说了很长、有好几句，先请他用一句短话再说一遍，然后再回答。孩子会接着刚才的话往下问，回答要接上前面说过的内容。孩子说「那为什么」「然后再呢」时，要知道指的是上一句。只有换了一件全新的事，才当成新问题。";
 
+function mimeOf(file) {
+  const ext = path.extname(file).toLowerCase();
+  const table = {
+    ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".gif": "image/gif", ".webp": "image/webp",
+    ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime",
+    ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav",
+    ".pdf": "application/pdf",
+    ".txt": "text/plain; charset=utf-8", ".md": "text/plain; charset=utf-8", ".json": "application/json; charset=utf-8",
+    ".html": "text/html; charset=utf-8", ".csv": "text/plain; charset=utf-8",
+    ".apk": "application/vnd.android.package-archive",
+  };
+  return table[ext] || "application/octet-stream";
+}
 function shareRoot() {
   fs.mkdirSync(SHARE_DIR, { recursive: true });
   return SHARE_DIR;
@@ -230,6 +295,7 @@ function diskPassword() {
   catch (e) {
     const password = crypto.randomBytes(3).toString("hex");
     saveDiskPassword(password);
+    console.log("文件密码已生成，请到管理页改成你自己的：" + password);
     return password;
   }
 }
@@ -256,18 +322,29 @@ function readBody(req) {
   });
 }
 
-async function askText(res, question) {
-  const key = process.env.OPENAI_API_KEY || "";
-  if (!key) return sendJSON(res, 503, { error: "门户还没有配置 OPENAI_API_KEY" });
+function loadAI() {
+  try { return JSON.parse(fs.readFileSync(AI_FILE, "utf8")); }
+  catch (e) { return { baseUrl: "", apiKey: "", chatModel: "gpt-4o-mini", speechModel: "whisper-1" }; }
+}
+function saveAI(ai) { fs.writeFileSync(AI_FILE, JSON.stringify(ai, null, 2)); }
+
+async function askText(res, question, history) {
+  const ai = loadAI();
+  if (!ai.baseUrl || !ai.apiKey) return sendJSON(res, 503, { error: "请先在管理页填写接口地址和密钥" });
   if (!String(question).trim()) return sendJSON(res, 400, { error: "问题是空的" });
-  const upstream = await fetch("https://api.openai.com/v1/chat/completions", {
+  const prior = (Array.isArray(history) ? history : []).filter((item) => item && (item.role === "user" || item.role === "assistant") && String(item.content || "").trim()).slice(-12).map((item) => ({
+    role: item.role,
+    content: String(item.content).trim().slice(0, 500),
+  }));
+  const upstream = await fetch(ai.baseUrl + "/chat/completions", {
     method: "POST",
-    headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    headers: { Authorization: "Bearer " + ai.apiKey, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "gpt-4o-mini",
+      model: ai.chatModel || "gpt-4o-mini",
       stream: true,
       messages: [
         { role: "system", content: ASK_SYSTEM },
+        ...prior,
         { role: "user", content: String(question).slice(0, 500) },
       ],
     }),
@@ -286,26 +363,168 @@ async function askText(res, question) {
   res.end();
 }
 
-async function askAudio(res, buf, type) {
-  const key = process.env.OPENAI_API_KEY || "";
-  if (!key) return sendJSON(res, 503, { error: "门户还没有配置 OPENAI_API_KEY" });
-  const name = String(type).includes("mp4") ? "question.m4a" : "question.webm";
-  const form = new FormData();
-  form.append("model", "whisper-1");
-  form.append("language", "zh");
-  form.append("file", new Blob([buf]), name);
-  const upstream = await fetch("https://api.openai.com/v1/audio/transcriptions", {
+function asrModel(ai) {
+  const name = String(ai.speechModel || "");
+  if (!name || name === "whisper-1") return "mimo-v2.5-asr";
+  return name;
+}
+
+function toWav(buf) {
+  if (buf.length >= 12 && buf.toString("ascii", 0, 4) === "RIFF") return Promise.resolve(buf);
+  return new Promise((resolve, reject) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "asr-"));
+    const input = path.join(dir, "in.m4a");
+    const output = path.join(dir, "out.wav");
+    fs.writeFileSync(input, buf);
+    const ff = spawn("ffmpeg", ["-y", "-i", input, "-ac", "1", "-ar", "16000", output], { stdio: ["ignore", "ignore", "pipe"] });
+    ff.on("error", () => {
+      fs.rmSync(dir, { recursive: true, force: true });
+      reject(new Error("电脑上没有 ffmpeg，录音转不了"));
+    });
+    ff.on("close", (code) => {
+      if (code !== 0 || !fs.existsSync(output)) {
+        fs.rmSync(dir, { recursive: true, force: true });
+        reject(new Error("这段录音转不成识别用的格式"));
+        return;
+      }
+      const wav = fs.readFileSync(output);
+      fs.rmSync(dir, { recursive: true, force: true });
+      resolve(wav);
+    });
+  });
+}
+
+async function transcribe(buf) {
+  const ai = loadAI();
+  if (!ai.baseUrl || !ai.apiKey) throw new Error("请先在管理页填写接口地址和密钥");
+  if (!buf || !buf.length) throw new Error("没有录到声音");
+  const wav = await toWav(buf);
+  const upstream = await fetch(ai.baseUrl.replace(/\/$/, "") + "/chat/completions", {
     method: "POST",
-    headers: { Authorization: "Bearer " + key },
-    body: form,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + ai.apiKey,
+      "api-key": ai.apiKey,
+    },
+    body: JSON.stringify({
+      model: asrModel(ai),
+      messages: [{
+        role: "user",
+        content: [{ type: "input_audio", input_audio: { data: "data:audio/wav;base64," + wav.toString("base64") } }],
+      }],
+      asr_options: { language: "zh" },
+      stream: false,
+    }),
   });
   if (!upstream.ok) {
     const err = await upstream.text();
-    return sendJSON(res, 502, { error: err.slice(0, 180) });
+    throw new Error(err.slice(0, 180) || "识别失败");
   }
   const data = await upstream.json();
-  sendJSON(res, 200, { text: data.text || "" });
+  const content = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  if (typeof content === "string") return content.trim();
+  if (Array.isArray(content)) return content.map((part) => part.text || part.content || "").join("").trim();
+  return "";
 }
+
+async function askAudio(res, buf) {
+  try {
+    sendJSON(res, 200, { text: await transcribe(buf) });
+  } catch (e) {
+    const msg = String(e.message || e).slice(0, 180);
+    if (!res.headersSent) sendJSON(res, msg.includes("管理页") ? 503 : 502, { error: msg });
+  }
+}
+
+function wsAccept(key) {
+  return crypto.createHash("sha1").update(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
+}
+
+function wsSendText(socket, text) {
+  const payload = Buffer.from(text);
+  let header;
+  if (payload.length < 126) header = Buffer.from([0x81, payload.length]);
+  else if (payload.length < 65536) {
+    header = Buffer.alloc(4);
+    header[0] = 0x81;
+    header[1] = 126;
+    header.writeUInt16BE(payload.length, 2);
+  } else {
+    header = Buffer.alloc(10);
+    header[0] = 0x81;
+    header[1] = 127;
+    header.writeBigUInt64BE(BigInt(payload.length), 2);
+  }
+  socket.write(Buffer.concat([header, payload]));
+}
+
+function attachAsrSocket(socket) {
+  let buf = Buffer.alloc(0);
+  let parts = [];
+  let kind = 0;
+  socket.on("data", (chunk) => {
+    buf = Buffer.concat([buf, chunk]);
+    parseFrames();
+  });
+  function parseFrames() {
+    while (buf.length >= 2) {
+      const fin = (buf[0] & 0x80) !== 0;
+      const opcode = buf[0] & 0x0f;
+      const masked = (buf[1] & 0x80) !== 0;
+      let len = buf[1] & 0x7f;
+      let offset = 2;
+      if (len === 126) {
+        if (buf.length < 4) return;
+        len = buf.readUInt16BE(2);
+        offset = 4;
+      } else if (len === 127) {
+        if (buf.length < 10) return;
+        len = Number(buf.readBigUInt64BE(2));
+        offset = 10;
+      }
+      if (len > 8 * 1024 * 1024) { socket.destroy(); return; }
+      const maskLen = masked ? 4 : 0;
+      if (buf.length < offset + maskLen + len) return;
+      let payload = buf.subarray(offset + maskLen, offset + maskLen + len);
+      if (masked) {
+        const mask = buf.subarray(offset, offset + 4);
+        const raw = Buffer.alloc(payload.length);
+        for (let i = 0; i < payload.length; i++) raw[i] = payload[i] ^ mask[i % 4];
+        payload = raw;
+      }
+      buf = buf.subarray(offset + maskLen + len);
+      if (opcode === 0x8) { socket.end(); return; }
+      if (opcode === 0x9) continue;
+      if (opcode === 0x1 || opcode === 0x2) { parts = [payload]; kind = opcode; }
+      else if (opcode === 0x0) parts.push(payload);
+      else continue;
+      if (!fin) continue;
+      const audio = Buffer.concat(parts);
+      parts = [];
+      const bytes = kind === 0x1 ? Buffer.from(audio.toString(), "base64") : audio;
+      transcribe(bytes).then((text) => {
+        wsSendText(socket, JSON.stringify({ text }));
+        socket.end();
+      }).catch((e) => {
+        wsSendText(socket, JSON.stringify({ error: String(e.message || e).slice(0, 180) }));
+        socket.end();
+      });
+      return;
+    }
+  }
+  socket.on("error", () => {});
+}
+
+server.on("upgrade", (req, socket, head) => {
+  const pathname = new URL(req.url || "/", "http://localhost").pathname;
+  if (pathname !== "/api/asr") { socket.destroy(); return; }
+  const key = req.headers["sec-websocket-key"];
+  if (!key) { socket.destroy(); return; }
+  console.log("asr ws");
+  socket.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + wsAccept(key) + "\r\n\r\n");
+  if (head && head.length) socket.unshift(head);
+  attachAsrSocket(socket);
+});
 
 server.listen(PORT, "0.0.0.0", () => {
   const ip = lanIP();
@@ -316,5 +535,5 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log(`管理页    http://${ip}:${PORT}/admin`);
   console.log("视频放 files/，静态游戏放 games/，资源在 /admin 添加。");
   console.log("共享文件夹 " + shareRoot());
-  console.log("文件密码   " + diskPassword());
+  diskPassword();
 });

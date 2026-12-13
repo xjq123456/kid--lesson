@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
-  "notes": "允许应用找到平板的系统语音引擎",
+  "versionCode": 7,
+  "versionName": "1.6",
+  "notes": "点麦克风会叫出输入法，用输入法自己的话筒说话",
   "url": "/apk/portal.apk"
 }

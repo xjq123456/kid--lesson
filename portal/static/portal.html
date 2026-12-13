@@ -30,17 +30,22 @@ header a{font-size:14px;color:#64748b;text-decoration:none;border:1px solid #e2e
 <header><h1>📚 学习门户</h1><span class="links"><a href="/disk">文件</a><a href="/admin">管理</a></span></header>
 <div class="grid" id="grid"></div>
 <script>
-fetch('/api/resources').then(r=>r.json()).then(list=>{
-  const g=document.getElementById('grid');
-  if(!list.length){ g.innerHTML='<div class="empty">还没有资源。打开右上角「管理」添加游戏或视频。</div>'; return; }
-  list.sort((a,b)=>b.created_at-a.created_at).forEach(r=>{
-    const a=document.createElement('a'); a.className='card '+r.type;
-    const href = r.type==='video' ? ('/play?u='+encodeURIComponent(r.url)) : r.url;
-    a.href=href;
-    a.innerHTML=`<div class="ico">${r.type==='video'?'🎬':'🎮'}</div><div class="t">${r.remark}</div><div class="s">${r.type==='video'?'视频':'游戏'}</div>`;
-    g.appendChild(a);
+function loadCards(){
+  fetch('/api/resources', {cache:'no-store'}).then(r=>r.json()).then(list=>{
+    const g=document.getElementById('grid');
+    g.replaceChildren();
+    if(!list.length){ g.innerHTML='<div class="empty">还没有资源。打开右上角「管理」添加游戏或视频。</div>'; return; }
+    list.sort((a,b)=>b.created_at-a.created_at).forEach(r=>{
+      const a=document.createElement('a'); a.className='card '+r.type;
+      const href = r.type==='video' ? ('/play?u='+encodeURIComponent(r.url)) : r.url;
+      a.href=href;
+      a.innerHTML=`<div class="ico">${r.type==='video'?'🎬':'🎮'}</div><div class="t">${r.remark}</div><div class="s">${r.type==='video'?'视频':'游戏'}</div>`;
+      g.appendChild(a);
+    });
   });
-});
+}
+loadCards();
+window.addEventListener('pageshow', (e) => { if (e.persisted) loadCards(); });
 </script>
 </body>
 </html>
