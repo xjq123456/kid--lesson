@@ -19,7 +19,9 @@ import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.URLUtil
 import android.webkit.WebView
@@ -38,6 +40,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.Locale
 
 /**
@@ -106,6 +110,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var lastErrorBack = 0L
+
+    /** 麦克风在网页里失败时，系统会把整个画面换成错误页。立刻退回上一页，孩子还停在写字。 */
+    private fun leaveErrorPage(view: WebView) {
+        val now = System.currentTimeMillis()
+        if (now - lastErrorBack < 800) return
+        lastErrorBack = now
+        view.post {
+            if (view.canGoBack()) view.goBack()
+        }
+    }
+
     private fun showPanel() {
         etUrl.setText(prefs.getString("url", getString(R.string.default_url)))
         panel.visibility = View.VISIBLE
@@ -125,23 +141,32 @@ class MainActivity : AppCompatActivity() {
         s.displayZoomControls = false
         s.mediaPlaybackRequiresUserGesture = false   // 视频可以自动播
         s.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW  // ngrok https 里引用 http 局域网资源也不拦
+        s.cacheMode = WebSettings.LOAD_NO_CACHE     // 否则平板会一直用旧页面，点麦克风仍会跳到错误页
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean = false
+
+            override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
+                if (request.isForMainFrame) leaveErrorPage(view)
+            }
+
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (request.isForMainFrame) leaveErrorPage(view)
+            }
         }
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
-                val resources = request.resources
-                var wantsAudio = false
-                if (resources != null) {
-                    for (item in resources) {
-                        if (item == PermissionRequest.RESOURCE_AUDIO_CAPTURE) wantsAudio = true
-                    }
-                }
-                if (!wantsAudio) {
-                    request.deny()
-                    return
-                }
                 runOnUiThread {
+                    val resources = request.resources
+                    var wantsAudio = false
+                    if (resources != null) {
+                        for (item in resources) {
+                            if (item == PermissionRequest.RESOURCE_AUDIO_CAPTURE) wantsAudio = true
+                        }
+                    }
+                    if (!wantsAudio) {
+                        request.deny()
+                        return@runOnUiThread
+                    }
                     val granted = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
                     if (granted) {
                         request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
@@ -323,8 +348,8 @@ class RecBridge(private val activity: AppCompatActivity) {
     private var file: File? = null
 
     @JavascriptInterface
-    fun start(): Boolean {
-        return try {
+    fun start(): Boolean = onMain {
+        try {
             val out = File(activity.cacheDir, "ask.m4a")
             if (out.exists()) out.delete()
             val rec = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(activity) else MediaRecorder()
@@ -343,17 +368,30 @@ class RecBridge(private val activity: AppCompatActivity) {
     }
 
     @JavascriptInterface
-    fun stop(): String {
-        return try {
+    fun stop(): String = onMain {
+        try {
             recorder?.stop()
             recorder?.release()
             recorder = null
-            val data = file?.readBytes() ?: return ""
+            val data = file?.readBytes() ?: return@onMain ""
             android.util.Base64.encodeToString(data, android.util.Base64.NO_WRAP)
         } catch (_: Exception) {
             recorder?.release()
             recorder = null
             ""
         }
+    }
+
+    private fun <T> onMain(block: () -> T): T {
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return block()
+        val latch = CountDownLatch(1)
+        var value: T? = null
+        activity.runOnUiThread {
+            value = block()
+            latch.countDown()
+        }
+        latch.await(4, TimeUnit.SECONDS)
+        @Suppress("UNCHECKED_CAST")
+        return value as T
     }
 }
