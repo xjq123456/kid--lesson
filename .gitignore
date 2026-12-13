@@ -1,4 +1,5 @@
 node_modules
+portal/apk/*.apk
 dist
 .DS_Store
 .env

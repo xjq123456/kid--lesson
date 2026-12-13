@@ -38,6 +38,19 @@ h2{font-size:18px;margin:24px 0 10px}
 </form>
 <h2>已添加</h2>
 <ul class="list" id="list"></ul>
+<h2>平板安装包</h2>
+<form class="form" id="apkForm">
+  <p id="apkNow" class="hint"></p>
+  <label>版本号（必须比平板里已装的大，当前壳是 2）</label>
+  <input id="apkCode" inputmode="numeric" placeholder="3">
+  <label>版本名</label>
+  <input id="apkName" placeholder="1.2">
+  <label>更新说明</label>
+  <input id="apkNotes" placeholder="例如：修好了语音">
+  <label>选择 APK</label>
+  <input id="apkFile" type="file" accept=".apk,application/vnd.android.package-archive">
+  <button type="submit">放到门户上</button>
+</form>
 <p class="hint">
   · 游戏填局域网地址，例如 http://192.168.1.5:8787/。<br>
   · 视频文件放到门户文件夹下的 files/ 里，网址填 /files/名字.mp4。<br>
@@ -65,6 +78,25 @@ document.getElementById('f').onsubmit=e=>{
   fetch('/api/resources',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({remark,url,type})}).then(()=>{document.getElementById('remark').value='';document.getElementById('url').value='';load();});
 };
 load();
+function loadApp(){
+  fetch('/api/app').then(r=>r.json()).then(meta=>{
+    document.getElementById('apkNow').textContent = meta.ready
+      ? ('现在门户上是 '+meta.versionName+'（编号 '+meta.versionCode+'）。平板打开 App 时，比这个旧就会提示升级。')
+      : '门户上还没有安装包。编号到了也不会提示，因为文件不在。';
+  });
+}
+document.getElementById('apkForm').onsubmit=e=>{
+  e.preventDefault();
+  const file=document.getElementById('apkFile').files[0];
+  const code=document.getElementById('apkCode').value.trim();
+  const name=document.getElementById('apkName').value.trim();
+  const notes=document.getElementById('apkNotes').value.trim();
+  if(!file || !code) return;
+  const q='?code='+encodeURIComponent(code)+'&name='+encodeURIComponent(name)+'&notes='+encodeURIComponent(notes);
+  fetch('/api/app'+q,{method:'POST',headers:{'Content-Type':'application/vnd.android.package-archive'},body:file})
+    .then(()=>{ document.getElementById('apkFile').value=''; loadApp(); });
+};
+loadApp();
 </script>
 </body>
 </html>

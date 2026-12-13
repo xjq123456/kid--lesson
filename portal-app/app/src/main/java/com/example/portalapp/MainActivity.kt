@@ -1,9 +1,14 @@
 package com.example.portalapp
 
 import android.annotation.SuppressLint
+import android.app.AlertDialog
+import android.content.Intent
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.view.KeyEvent
 import android.view.View
@@ -17,6 +22,12 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
 
 /**
@@ -63,6 +74,7 @@ class MainActivity : AppCompatActivity() {
                 prefs.edit().putString("url", u).apply()
                 panel.visibility = View.GONE
                 web.loadUrl(u)
+                checkUpdate()
             }
         }
         btnEdit.setOnClickListener { showPanel() }
@@ -70,6 +82,7 @@ class MainActivity : AppCompatActivity() {
         val saved = prefs.getString("url", null)
         if (saved != null && saved.isNotEmpty()) {
             web.loadUrl(saved)
+            checkUpdate()
         } else {
             showPanel()
         }
@@ -109,6 +122,77 @@ class MainActivity : AppCompatActivity() {
         web.removeJavascriptInterface("AndroidTTS")
         ttsBridge?.shutdown()
         super.onDestroy()
+    }
+
+    /** 打开时问门户要版本。比本机新、并且安装包已经放上，才提示升级。 */
+    private fun checkUpdate() {
+        val base = portalBase() ?: return
+        Thread {
+            try {
+                val conn = URL("$base/api/app").openConnection() as HttpURLConnection
+                conn.connectTimeout = 4000
+                conn.readTimeout = 4000
+                if (conn.responseCode != 200) return@Thread
+                val json = JSONObject(conn.inputStream.bufferedReader().readText())
+                val code = json.optInt("versionCode", 0)
+                if (!json.optBoolean("ready") || code <= BuildConfig.VERSION_CODE) return@Thread
+                val apkUrl = base + json.optString("url", "/apk/portal.apk")
+                val title = json.optString("versionName", code.toString())
+                val notes = json.optString("notes", "")
+                runOnUiThread { askUpdate(apkUrl, title, notes) }
+            } catch (_: Exception) {
+            }
+        }.start()
+    }
+
+    private fun portalBase(): String? {
+        val saved = prefs.getString("url", null) ?: return null
+        val uri = Uri.parse(saved)
+        if (uri.scheme.isNullOrEmpty() || uri.authority.isNullOrEmpty()) return null
+        return uri.scheme + "://" + uri.authority
+    }
+
+    private fun askUpdate(apkUrl: String, versionName: String, notes: String) {
+        val message = if (notes.isBlank()) "发现新版本 $versionName" else "发现新版本 $versionName\n$notes"
+        AlertDialog.Builder(this)
+            .setTitle("可以升级了")
+            .setMessage(message)
+            .setNegativeButton("以后再说", null)
+            .setPositiveButton("升级") { _, _ ->
+                if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+                    startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                } else {
+                    downloadAndInstall(apkUrl)
+                }
+            }
+            .show()
+    }
+
+    private fun downloadAndInstall(apkUrl: String) {
+        Thread {
+            try {
+                val conn = URL(apkUrl).openConnection() as HttpURLConnection
+                conn.connectTimeout = 8000
+                conn.readTimeout = 60000
+                val dir = File(cacheDir, "apk")
+                dir.mkdirs()
+                val file = File(dir, "update.apk")
+                conn.inputStream.use { input ->
+                    FileOutputStream(file).use { output -> input.copyTo(output) }
+                }
+                runOnUiThread { installApk(file) }
+            } catch (_: Exception) {
+            }
+        }.start()
+    }
+
+    private fun installApk(file: File) {
+        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(intent)
     }
 
     // 物理返回键：先在 WebView 里后退，回不去了再退出。门户里点进游戏再返回很常用。
