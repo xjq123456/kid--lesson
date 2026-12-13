@@ -25,8 +25,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import org.json.JSONObject
@@ -58,6 +58,12 @@ class MainActivity : AppCompatActivity() {
     private val prefs by lazy { getSharedPreferences("portal", MODE_PRIVATE) }
     private var ttsBridge: TtsBridge? = null
     private var pendingMic: PermissionRequest? = null
+    private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val request = pendingMic
+        pendingMic = null
+        if (granted) request?.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+        else request?.deny()
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -120,17 +126,24 @@ class MainActivity : AppCompatActivity() {
         }
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
-                runOnUiThread {
-                    val wantsAudio = request.resources.any { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE }
-                    if (!wantsAudio) {
-                        request.deny()
-                        return@runOnUiThread
+                val resources = request.resources
+                var wantsAudio = false
+                if (resources != null) {
+                    for (item in resources) {
+                        if (item == PermissionRequest.RESOURCE_AUDIO_CAPTURE) wantsAudio = true
                     }
-                    if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                }
+                if (!wantsAudio) {
+                    request.deny()
+                    return
+                }
+                runOnUiThread {
+                    val granted = ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                    if (granted) {
                         request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
                     } else {
                         pendingMic = request
-                        ActivityCompat.requestPermissions(this@MainActivity, arrayOf(Manifest.permission.RECORD_AUDIO), 21)
+                        micPermission.launch(Manifest.permission.RECORD_AUDIO)
                     }
                 }
             }
@@ -140,18 +153,6 @@ class MainActivity : AppCompatActivity() {
         // 平板 WebView 里的 speechSynthesis 经常没有中文语音。改用系统语音引擎，华为/荣耀都自带。
         ttsBridge = TtsBridge(this)
         web.addJavascriptInterface(ttsBridge!!, "AndroidTTS")
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode != 21) return
-        val request = pendingMic
-        pendingMic = null
-        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-            request?.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
-        } else {
-            request?.deny()
-        }
     }
 
     override fun onDestroy() {
