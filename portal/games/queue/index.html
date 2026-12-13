@@ -97,19 +97,25 @@ const TEACH_ROUNDS = 2;   // 每个题型前 2 关显示公式 + "我懂了"；�
 let roundInType = 0;      // 当前题型已答对几关
 let placed = [];          // 拼公式时已放置的 token
 
-function unlock(){ if(audioCtx) return; const C=window.AudioContext||window.webkitAudioContext; if(!C) return; audioCtx=new C(); if(audioCtx.state==="suspended") audioCtx.resume(); }
+function unlock(){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return; if(!audioCtx) audioCtx=new C(); if(audioCtx.state==="suspended"){ const p=audioCtx.resume(); if(p&&p.catch) p.catch(()=>{}); } }
 function beep(f,d,t,v,dl){ if(!audioCtx) return; const s=audioCtx.currentTime+(dl||0); const o=audioCtx.createOscillator(); const g=audioCtx.createGain();
   o.type=t; o.frequency.setValueAtTime(f,s); g.gain.setValueAtTime(v,s); g.gain.exponentialRampToValueAtTime(.001,s+d);
   o.connect(g); g.connect(audioCtx.destination); o.start(s); o.stop(s+d+.02); }
-function soundRight(){ beep(523,.12,"sine",.06,0); beep(659,.12,"sine",.06,.09); beep(784,.18,"sine",.06,.18); }
-function soundWrong(){ beep(196,.16,"triangle",.05,0); }
+function soundRight(){ nativeTone("ok"); beep(523,.12,"sine",.06,0); beep(659,.12,"sine",.06,.09); beep(784,.18,"sine",.06,.18); }
+function soundWrong(){ nativeTone("bad"); beep(196,.16,"triangle",.05,0); }
 function soundFire(){ beep(988,.07,"triangle",.04,.06); beep(1318,.09,"triangle",.035,.24); }
 function soundClear(){ beep(880,.12,"sine",.06,.26); beep(1046,.22,"sine",.06,.4); }
 /* 语音合成：浏览器自带，Edge / 小米平板都有中文 TTS。第一次点屏幕时解锁。 */
 let zhVoice = null;
 function pickVoice(){ if(!("speechSynthesis" in window)) return; const vs=speechSynthesis.getVoices(); zhVoice=vs.find(v=>/^zh(-|_)?(CN)?$/i.test(v.lang)) || vs.find(v=>/^zh/i.test(v.lang)) || null; }
 if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
-function speak(text, rate=0.92){ if(!("speechSynthesis" in window) || !awake) return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang="zh-CN"; if(zhVoice)u.voice=zhVoice; u.rate=rate; u.pitch=1.05; speechSynthesis.speak(u); }catch(e){} }
+function speak(text){
+  const line=String(text||"");
+  if(window.AndroidTTS){ try{ AndroidTTS.speak(line); return; }catch(e){} }
+  if(!("speechSynthesis" in window) || !awake) return;
+  try{ speechSynthesis.cancel(); if(!line) return; const u=new SpeechSynthesisUtterance(line); u.lang="zh-CN"; if(zhVoice)u.voice=zhVoice; u.rate=0.92; u.pitch=1.05; speechSynthesis.speak(u); }catch(e){}
+}
+function nativeTone(kind){ if(window.AndroidTTS){ try{ AndroidTTS.tone(kind); }catch(e){} } }
 function rnd(a,b){ return a+Math.floor(Math.random()*(b-a+1)); }
 function shuffle(arr){ const c=arr.slice(); for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]];} return c; }
 function rowXs(n,spacing,cx=window.innerWidth/2){ const total=(n-1)*spacing; const start=cx-total/2; return Array.from({length:n},(_,i)=>start+i*spacing); }

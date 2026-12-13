@@ -1,9 +1,13 @@
 package com.example.portalapp
 
 import android.annotation.SuppressLint
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
 import android.view.KeyEvent
 import android.view.View
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -13,6 +17,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
+import java.util.Locale
 
 /**
  * 一个最小的 WebView 壳。
@@ -34,6 +39,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnEdit: Button
 
     private val prefs by lazy { getSharedPreferences("portal", MODE_PRIVATE) }
+    private var ttsBridge: TtsBridge? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,6 +100,15 @@ class MainActivity : AppCompatActivity() {
         web.webChromeClient = WebChromeClient()   // 视频全屏、alert 等正常
         web.isFocusable = true
         web.isFocusableInTouchMode = true
+        // 平板 WebView 里的 speechSynthesis 经常没有中文语音。改用系统语音引擎，华为/荣耀都自带。
+        ttsBridge = TtsBridge(this)
+        web.addJavascriptInterface(ttsBridge!!, "AndroidTTS")
+    }
+
+    override fun onDestroy() {
+        web.removeJavascriptInterface("AndroidTTS")
+        ttsBridge?.shutdown()
+        super.onDestroy()
     }
 
     // 物理返回键：先在 WebView 里后退，回不去了再退出。门户里点进游戏再返回很常用。
@@ -103,5 +118,62 @@ class MainActivity : AppCompatActivity() {
             return true
         }
         return super.onKeyDown(keyCode, event)
+    }
+}
+
+/**
+ * 网页里调用 AndroidTTS.speak("...") / AndroidTTS.tone("ok"|"bad")。
+ * 平板系统语音比 WebView 自带的 speechSynthesis 稳，中文平板出厂就有。
+ */
+class TtsBridge(private val activity: AppCompatActivity) {
+    private var tts: TextToSpeech? = null
+    private var ready = false
+    private var pending: String? = null
+    private val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 90)
+
+    init {
+        tts = TextToSpeech(activity) { status ->
+            if (status != TextToSpeech.SUCCESS) return@TextToSpeech
+            val result = tts?.setLanguage(Locale.CHINA)
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts?.setLanguage(Locale.CHINESE)
+            }
+            tts?.setSpeechRate(0.9f)
+            ready = true
+            pending?.let { say(it) }
+            pending = null
+        }
+    }
+
+    private fun say(text: String) {
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "portal")
+    }
+
+    @JavascriptInterface
+    fun speak(text: String) {
+        activity.runOnUiThread {
+            if (text.isEmpty()) {
+                pending = null
+                tts?.stop()
+                return@runOnUiThread
+            }
+            if (!ready) {
+                pending = text
+                return@runOnUiThread
+            }
+            say(text)
+        }
+    }
+
+    @JavascriptInterface
+    fun tone(kind: String) {
+        val id = if (kind == "bad") ToneGenerator.TONE_PROP_NACK else ToneGenerator.TONE_PROP_ACK
+        tone.startTone(id, 160)
+    }
+
+    fun shutdown() {
+        tts?.stop()
+        tts?.shutdown()
+        tone.release()
     }
 }
